@@ -1644,7 +1644,7 @@ Shell cwd was reset to ~/rl-play
 
 </details>
 
-[persona_bandit_spike.ipynb](persona_bandit_spike.ipynb) — 32 cells, 5 experiments. I ran it end to end; the numbers below are real output, not projections.
+[persona_bandit_spike.ipynb](../../persona_bandit_spike.ipynb) — 32 cells, 5 experiments. I ran it end to end; the numbers below are real output, not projections.
 
 ## The result is awkward, and that's the value
 
@@ -2701,7 +2701,7 @@ The timestamps show it wrote results at 17:28 and touched the script again at 17
 
 I haven't looked at any of those numbers — I only listed filenames, since reading its outputs before it reports risks me analyzing a half-finished run. I'll wait for the notification, then verify the claims myself the way I did with Agent A, and give you the Gaussian-vs-clustered comparison.
 
-Meanwhile, done and verified: [persona_bandit_spike.ipynb](persona_bandit_spike.ipynb) at 42 cells, running clean end to end.
+Meanwhile, done and verified: [persona_bandit_spike.ipynb](../../persona_bandit_spike.ipynb) at 42 cells, running clean end to end.
 
 ---
 
@@ -3974,7 +3974,7 @@ Fixed and verified the right way: all 35 code cells compile from `''.join(source
 
 ## Delivered
 
-**[persona_bandit_spike.ipynb](persona_bandit_spike.ipynb) — 55 cells, 8 experiments, exit 0 in 98s.**
+**[persona_bandit_spike.ipynb](../../persona_bandit_spike.ipynb) — 55 cells, 8 experiments, exit 0 in 98s.**
 
 **Experiment 7** (Agent C, verified): clustered variation. Reproduced the finding independently at 120 players — matched-variance RL-minus-static goes Gaussian `−1.32 / −0.58 / +2.51 / +9.15` vs clustered `−1.45 / −1.90 / −2.41 / −2.66`. Warmup decay `+6.62 → +2.37 → +0.18`, matching the reference closely.
 
@@ -4045,8 +4045,8 @@ github.com
 No, nothing is on GitHub. `~/rl-play` isn't even a local git repo yet, so these files exist only on this machine.
 
 **Still here:**
-- [persona_bandit_spike.ipynb](persona_bandit_spike.ipynb), with all 8 experiments
-- [GAME_DESIGN.md](GAME_DESIGN.md)
+- [persona_bandit_spike.ipynb](../../persona_bandit_spike.ipynb), with all 8 experiments
+- [GAME_DESIGN.md](../../GAME_DESIGN.md)
 - `spike_figs_sigma1.0/`, with 7 charts
 
 **Lost:** the temp folder I was working in is now empty. That took the script that generated the notebook, Agent B's full sweep script and its CSVs, and my standalone drift script. The notebook still has every experiment and can be edited directly, but Experiment 7 is a smaller version of Agent B's sweep. Reproducing the full 30-configuration result would mean rewriting that script. I should have saved those files in the project folder.
@@ -5501,7 +5501,7 @@ assistant None 2026-09-10T11:23 text 'Runs clean end to end, 37 seconds. Last pa
 assistant None 2026-09-10T11:24 tool_use 'Bash'
 assistant None 2026-09-10T11:24 tool_use 'Bash'
 assistant None 2026-09-10T11:25 tool_use 'SendUserFile'
-assistant None 2026-09-10T11:25 text '[persona_bandit_spike.ipynb](persona_bandit_spike.ipynb) — 32 cells, 5 experiments. I ran it end to end; the n'
+assistant None 2026-09-10T11:25 text '[persona_bandit_spike.ipynb](../../persona_bandit_spike.ipynb) — 32 cells, 5 experiments. I ran it end to end; the n'
 user None 2026-09-10T11:26 STR 'Run it with IND_SIGMA at 1.0 and show me'
 assistant None 2026-09-10T11:26 tool_use 'Bash'
 assistant None 2026-09-10T11:27 text "Verdict flips, as expected. But two of the four metrics did something I didn't predict, and they matter more t"
