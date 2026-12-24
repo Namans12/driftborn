@@ -6,7 +6,8 @@ You start as an archetype such as Knight, Healer or Trickster, and the world shi
 moments earn one-of-a-kind collectibles that players can trade. This repo holds the design and the simulations used
 to test its riskiest idea: **is it worth having the game learn from each player?**
 
-**Status:** design and research. There is no playable game yet.
+**Status:** early prototype. One clearing is playable in the browser, with the RL picking each encounter. The full map,
+relic and results page are not built yet, and it has only been tested with simulated players.
 
 ## What the simulations say
 
@@ -44,6 +45,7 @@ different player populations, so compare policies within a column, not across.*
 | [GAME_DESIGN.md](GAME_DESIGN.md) | World, archetypes and persona design |
 | [docs/DECISIONS.md](docs/DECISIONS.md) | Collectibles, trading and what is still open |
 | [experiments/](experiments) | Larger standalone runs and their [results](experiments/results) |
+| [game/](game) | The playable demo in progress: one clearing, the RL module and its bot players |
 | [spike_figs_sigma1.0/](spike_figs_sigma1.0) | Charts: 1–5 are the notebook re-run with `IND_SIGMA = 1.0`, 6–7 cover clustering and drift |
 | [docs/transcript/](docs/transcript) | The conversation this came from, with personal details removed |
 
@@ -73,6 +75,16 @@ The notebook takes two to three minutes and also runs in Google Colab. The stand
 python experiments/drift_clustered.py      # drift with clustered players, about 10 seconds
 python experiments/js_stability.py         # archetype similarity over 8 seeds, about 10 seconds
 python experiments/clustered_variation.py  # full clustering sweep, about 3 minutes on 6 cores
+```
+
+The game needs Node 22.18 or newer:
+
+```bash
+cd game
+npm install
+npm run dev     # then open http://localhost:5188
+npm test        # includes a step-by-step comparison with the Python learner
+npm run bots    # simulated players, about 2 seconds
 ```
 
 ## Licence

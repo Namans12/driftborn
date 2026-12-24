@@ -6,3 +6,7 @@ venv/
 
 # Private call notes and office documents
 *.docx
+
+# Node
+node_modules/
+dist/
