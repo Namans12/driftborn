@@ -4,6 +4,11 @@ import type { Trait } from '../rl/traits.ts'
 export type Prop =
   | 'tower' | 'camp' | 'bridge' | 'wolf' | 'well' | 'mule' | 'crypt' | 'statue' | 'hermit' | 'smuggler' | 'farmer' | 'cart'
 
+/** What the player is called for each style. */
+export const STYLE_NAME: Record<Trait, string> = {
+  fight: 'Knight', restore: 'Healer', explore: 'Scholar', deal: 'Trickster',
+}
+
 export interface Way {
   trait: Trait
   /** What the prompt says. */

@@ -4,6 +4,7 @@ import {
 } from '../play/analysis.ts'
 import { SCENES } from '../play/content.ts'
 import { importFile, loadFinished, toFile, type SavedSession } from '../play/save.ts'
+import { relicCanvas } from '../ui/relic.ts'
 import { SOURCE_NAME, TRAIT_NAME, describe, gainChart, sessionChart } from './charts.ts'
 import { el, signed } from './dom.ts'
 
@@ -119,6 +120,8 @@ function oneSession(all: SavedSession[]): HTMLElement[] {
   return [
     el('h2', {}, 'One session'),
     el('div', { class: 'row' }, picker, exportOne),
+    s.relic && el('div', { class: 'card keepsake' }, relicCanvas(s.relic),
+      el('div', {}, el('h3', {}, s.relic.name), el('p', { class: 'dim' }, s.relic.line))),
     el('div', { class: 'card' },
       el('p', {}, lines.join(' ')),
       el('h3', {}, 'What the RL believed, and how engaged the player was'),
@@ -131,7 +134,7 @@ function oneSession(all: SavedSession[]): HTMLElement[] {
             r.outcome.liked === undefined ? '–' : r.outcome.liked ? 'Yes' : 'No', r.score.toFixed(2),
             ...r.belief.slice(0, 4).map((v) => signed(v)),
           ]), [0, 5, 6, 7, 8, 9]))),
-  ]
+  ].filter((e) => !!e)
 }
 
 function everySession(all: SavedSession[]): HTMLElement[] {

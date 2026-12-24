@@ -1,12 +1,13 @@
 import { MENU } from '../rl/menu.ts'
 import { SESSION_LENGTH, type EncounterRecord, type Session } from '../rl/session.ts'
 import { CHARACTERS, DIMENSIONS, TRAITS } from '../rl/traits.ts'
+import { isRelic, type Relic } from './relic.ts'
 
 /**
  * Raise this when a change makes new sessions incomparable with old ones, such as new score
- * weights, normal times or encounter difficulty. Older sessions then stop counting.
+ * weights, normal times, encounter difficulty or RL settings. Older sessions then stop counting.
  */
-export const RULES = 1
+export const RULES = 2
 
 export interface SavedSession {
   id: string
@@ -16,6 +17,8 @@ export interface SavedSession {
   /** Missing in the first saved sessions, which used rules 1. */
   rules?: number
   session: Session
+  /** Given at the end of a session. */
+  relic?: Relic
 }
 
 type Store = Pick<Storage, 'getItem' | 'setItem' | 'removeItem'>
@@ -50,6 +53,7 @@ export function isSaved(v: unknown): v is SavedSession {
   return !!saved && !!s && typeof saved.id === 'string' && saved.id !== ''
     && typeof saved.startedAt === 'string' && !Number.isNaN(Date.parse(saved.startedAt))
     && typeof saved.panelSeen === 'boolean'
+    && (saved.relic === undefined || isRelic(saved.relic))
     && oneOf(CHARACTERS, s.character) && oneOf(['natural', 'switch'], s.mode)
     && Array.isArray(s.records) && s.records.length <= SESSION_LENGTH && s.records.every(isRecord)
     && numbers(learner?.b, DIMENSIONS)

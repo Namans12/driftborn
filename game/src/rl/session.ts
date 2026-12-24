@@ -1,4 +1,4 @@
-import { belief, createLearner, learn, sampleBelief, strongestTrait, type Learner } from './learner.ts'
+import { belief, createLearner, learn, sampleBelief, strongestTrait, type Learner, type Tuning } from './learner.ts'
 import { MENU, bestEncounter, encounterById, type Encounter } from './menu.ts'
 import { createRng, normal, randomInt, shuffle, type Rng } from './rng.ts'
 import { engagementScore, type Outcome } from './score.ts'
@@ -40,20 +40,24 @@ export interface Session {
   block: Source[]
   pending: { encounterId: string; source: Source } | null
   records: EncounterRecord[]
+  /** Only set by bots, to try other settings. */
+  tuning?: Tuning
 }
 
-export function startSession({ character, mode, seed }: {
+export function startSession({ character, mode, seed, tuning }: {
   character: Character
   mode: Mode
   seed: number
+  tuning?: Tuning
 }): Session {
   return {
     character, mode, seed,
     rng: createRng(seed),
-    learner: createLearner(character),
+    learner: createLearner(character, tuning),
     block: [],
     pending: null,
     records: [],
+    ...(tuning && { tuning }),
   }
 }
 
@@ -76,11 +80,17 @@ function pick(session: Session, source: Source): Encounter {
   const candidates = MENU.filter((e) => e.id !== records.at(-1)?.encounterId)
   if (source === 'rl') {
     const z = Array.from({ length: DIMENSIONS }, () => normal(rng))
-    return bestEncounter(sampleBelief(learner, z), candidates)
+    return bestEncounter(sampleBelief(learner, z, session.tuning), candidates)
   }
   // The fixed menu rotates through everything built around the character's own trait.
   const pool = source === 'fixed' ? candidates.filter((e) => e.main === CHARACTER_TRAIT[character]) : candidates
   return pool[randomInt(rng, pool.length)]
+}
+
+/** The style the RL has settled on, or the player's own character until it has been sure twice in a row. */
+export function leaning(character: Character, records: readonly EncounterRecord[]): Trait {
+  const [a, b] = records.slice(-2)
+  return a && b && a.top === b.top ? a.top : CHARACTER_TRAIT[character]
 }
 
 export function recordOutcome(session: Session, outcome: Outcome): EncounterRecord {
@@ -93,7 +103,8 @@ export function recordOutcome(session: Session, outcome: Outcome): EncounterReco
   }
 
   const score = engagementScore(outcome)
-  learn(session.learner, encounter.features, score, wayUsed)
+  const ways = wayUsed && { used: wayUsed, refused: wayUsed === encounter.main ? encounter.second : encounter.main }
+  learn(session.learner, encounter.features, score, ways, session.tuning)
   const now = belief(session.learner)
   const record: EncounterRecord = {
     index: session.records.length,

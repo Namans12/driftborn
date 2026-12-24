@@ -10,8 +10,9 @@ The question it is trying to answer: **is it worth having the game learn from ea
 
 ![A knight beside a wounded wolf. The title reads "Knight, turning Healer", and a panel shows the game's belief in Restore overtaking Fight.](docs/screenshot.jpg)
 
-**Status:** early prototype. One clearing is playable, with the RL picking each encounter and a results page showing how
-it did. The full map, collectibles and trading are not built yet, and there are no results from real players so far.
+**Status:** early prototype. The demo is playable from start to finish: three laps of a loop road, the RL picking
+encounters, a unique relic at the end, and a results page. Trading is not built yet, and there are no results from real
+players so far.
 
 ## Play it
 
@@ -37,9 +38,10 @@ Sessions stay in your browser. Nothing is sent anywhere.
 - **The test:** in every four encounters, two are picked by the RL, one comes from a fixed menu for your character and
   one is random. The game never says which. The results page compares them.
 
-With simulated players, it finds a style that does not match the chosen character by encounter 12 in 85% of sessions,
-and notices a change of style within 8 encounters in 67%. Its picks clearly beat random ones. They beat the fixed menu
-when players act differently from their character, and do slightly **worse** when players match it.
+With simulated players, it finds a style that does not match the chosen character by encounter 12 in 94% of sessions,
+and notices a change of style within 8 encounters in 72%. Its picks clearly beat random ones. They beat the fixed menu
+when players act differently from their character, and do very slightly **worse** when players match it. The settings were
+tuned on simulated players too, so real people may well be harder. [How it was tuned](docs/superpowers/specs/2026-12-24-playable-rl-demo-design.md#tuning).
 
 ## What the earlier simulations say
 
@@ -118,6 +120,7 @@ The demo's own checks:
 cd game
 npm test        # includes a step-by-step comparison with the Python learner
 npm run bots    # simulated players, about 2 seconds
+npm run tune    # searches for better RL settings, about 20 seconds
 ```
 
 ## Licence

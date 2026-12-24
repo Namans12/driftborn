@@ -85,11 +85,11 @@ export interface Clearing {
   left: boolean
 }
 
-export function createClearing(encounter: Encounter, seed: number): Clearing {
+export function createClearing(encounter: Encounter, seed: number, y = ROAD_Y): Clearing {
   return {
     encounter,
     rng: createRng(seed),
-    player: { x: 16, y: ROAD_Y },
+    player: { x: 16, y: clamp(y, EDGE.top, EDGE.bottom) },
     activity: null,
     activeSeconds: 0,
     ended: null,

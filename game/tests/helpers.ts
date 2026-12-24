@@ -1,5 +1,5 @@
 import { makeStyle, playEncounter } from '../bots/players.ts'
-import type { SavedSession } from '../src/play/save.ts'
+import { RULES, type SavedSession } from '../src/play/save.ts'
 import { createRng } from '../src/rl/rng.ts'
 import { SWITCH_AFTER, nextEncounter, recordOutcome, startSession, type Mode } from '../src/rl/session.ts'
 import type { Character, Trait } from '../src/rl/traits.ts'
@@ -17,5 +17,5 @@ export function botSession(seed: number, options: {
     const outcome = playEncounter(session.records.length < SWITCH_AFTER ? before : after, next.encounter, rng)
     recordOutcome(session, { ...outcome, liked: outcome.wayUsed !== null && outcome.finished })
   }
-  return { id: `bot-${seed}`, startedAt: new Date(Date.UTC(2026, 11, 24, 12, seed)).toISOString(), panelSeen: false, rules: 1, session }
+  return { id: `bot-${seed}`, startedAt: new Date(Date.UTC(2026, 11, 24, 12, seed)).toISOString(), panelSeen: false, rules: RULES, session }
 }

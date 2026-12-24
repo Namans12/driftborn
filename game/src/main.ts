@@ -1,9 +1,12 @@
 import { createClearing, outcomeOf, step, type Clearing } from './play/clearing.ts'
-import { RULES, finishSession, loadCurrent, saveCurrent, type SavedSession } from './play/save.ts'
+import { STYLE_NAME } from './play/content.ts'
+import { createRelic } from './play/relic.ts'
+import { spotFor } from './play/road.ts'
+import { RULES, finishSession, loadCurrent, loadFinished, saveCurrent, type SavedSession } from './play/save.ts'
 import { belief } from './rl/learner.ts'
-import { SESSION_LENGTH, SWITCH_AFTER, nextEncounter, recordOutcome, startSession, type Session } from './rl/session.ts'
-import { CHARACTER_TRAIT, CHARACTERS, type Trait } from './rl/traits.ts'
-import { STYLE_NAME, createHud } from './ui/hud.ts'
+import { SESSION_LENGTH, SWITCH_AFTER, leaning, nextEncounter, recordOutcome, startSession } from './rl/session.ts'
+import { CHARACTER_TRAIT, CHARACTERS } from './rl/traits.ts'
+import { createHud } from './ui/hud.ts'
 import { listenForKeys } from './ui/keys.ts'
 import { startStage } from './ui/stage.ts'
 
@@ -19,6 +22,8 @@ let panelWarned = false
 /** A question about the last encounter is waiting for an answer. */
 let asking = false
 
+const randomSeed = () => crypto.getRandomValues(new Uint32Array(1))[0]
+
 function showMenu(): void {
   const saved = loadCurrent(localStorage)
   const place = saved && `${STYLE_NAME[CHARACTER_TRAIT[saved.session.character]]}, encounter ${saved.session.records.length + 1} of ${SESSION_LENGTH}`
@@ -28,19 +33,13 @@ function showMenu(): void {
       startedAt: new Date().toISOString(),
       panelSeen: false,
       rules: RULES,
-      session: startSession({ ...choice, seed: crypto.getRandomValues(new Uint32Array(1))[0] }),
+      session: startSession({ ...choice, seed: randomSeed() }),
     }
     panelOpen = current!.session.mode === 'switch'
     panelWarned = false
     hud.clearScreen()
     enterNext()
   })
-}
-
-/** The style the RL has settled on, or the player's own character until it has been sure twice in a row. */
-function leaning({ character, records }: Session): Trait {
-  const [a, b] = records.slice(-2)
-  return a && b && a.top === b.top ? a.top : CHARACTER_TRAIT[character]
 }
 
 function save(): void {
@@ -56,16 +55,18 @@ function enterNext(): void {
   panelWarned = false
   const index = session.records.length
   const seed = (session.seed + index * 7919) >>> 0
-  clearing = createClearing(next.encounter, seed)
-  const land = leaning(session)
-  stage.enter(clearing, session.character, land, seed)
+  const from = clearing
+  clearing = createClearing(next.encounter, seed, from?.player.y)
+  const land = leaning(session.character, session.records)
+  const spot = spotFor(index)
+  stage.enter(clearing, session.character, spot, land, (session.seed + spot.stop * 104729) >>> 0, !!from)
 
   const own = CHARACTER_TRAIT[session.character]
   const title = land === own ? STYLE_NAME[own] : `${STYLE_NAME[own]}, turning ${STYLE_NAME[land]}`
   const other = CHARACTERS.find((c) => c !== session.character)!
   const goal = session.mode === 'natural' ? null
     : index < SWITCH_AFTER ? `Play like a ${STYLE_NAME[own]}` : `Now play like a ${STYLE_NAME[CHARACTER_TRAIT[other]]}`
-  hud.status(title, `${index + 1} of ${SESSION_LENGTH}`, goal)
+  hud.status(title, spot, goal)
   drawBeliefs()
 }
 
@@ -112,12 +113,15 @@ function answer(liked: boolean): void {
 
 function end(): void {
   clearing = null
-  if (!finishSession(localStorage, current!)) hud.warning('This session could not be saved')
-  hud.ending(current!.id, () => {
+  const saved = current!
+  const others = loadFinished(localStorage).flatMap((s) => s.relic ?? [])
+  saved.relic = createRelic(saved.session, randomSeed(), others)
+  if (!finishSession(localStorage, saved)) hud.warning('This session could not be saved')
+  hud.relic(saved.relic, () => hud.ending(saved.id, () => {
     stopAsking()
     current = null
     showMenu()
-  })
+  }))
 }
 
 function frame(seconds: number): void {

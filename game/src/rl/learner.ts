@@ -11,16 +11,27 @@ export interface Learner {
   b: number[]
 }
 
-const RIDGE = 1
-const START_STRENGTH = 2
-const NOISE = 0.5
-const FORGET = 0.85
-const WAY_USED_WEIGHT = 1
+export interface Tuning {
+  /** How firmly the chosen character is believed at the start. */
+  startStrength: number
+  /** Pull toward "no preference". */
+  ridge: number
+  /** How adventurous the picks are. 0 always takes the current best guess. */
+  noise: number
+  /** How much of the older evidence survives each encounter. 1 never forgets. */
+  forget: number
+  /** How much the way a player solved an encounter counts, next to their engagement. */
+  wayUsed: number
+  /** How much passing over the other way counts against it. */
+  wayRefused: number
+}
 
-export function createLearner(character: Character): Learner {
+export const TUNING: Tuning = { startStrength: 0.4, ridge: 1.7, noise: 0.1, forget: 0.85, wayUsed: 0, wayRefused: 0.85 }
+
+export function createLearner(character: Character, { ridge, startStrength }: Tuning = TUNING): Learner {
   return {
-    A: START_BELIEF[character].map((_, i, all) => all.map((_, j) => (i === j ? RIDGE + START_STRENGTH : 0))),
-    b: START_BELIEF[character].map((v) => START_STRENGTH * v),
+    A: START_BELIEF[character].map((_, i, all) => all.map((_, j) => (i === j ? ridge + startStrength : 0))),
+    b: START_BELIEF[character].map((v) => startStrength * v),
   }
 }
 
@@ -30,10 +41,10 @@ export function belief(learner: Learner): number[] {
 }
 
 /** One plausible set of preferences, given DIMENSIONS standard normals. This is Thompson sampling. */
-export function sampleBelief(learner: Learner, z: readonly number[]): number[] {
+export function sampleBelief(learner: Learner, z: readonly number[], { noise }: Tuning = TUNING): number[] {
   const inv = inverse(learner.A)
   const mean = multiply(inv, learner.b)
-  const spread = cholesky(inv.map((row, i) => row.map((v, j) => NOISE ** 2 * v + (i === j ? 1e-9 : 0))))
+  const spread = cholesky(inv.map((row, i) => row.map((v, j) => noise ** 2 * v + (i === j ? 1e-9 : 0))))
   return mean.map((m, i) => m + dot(spread[i], z))
 }
 
@@ -41,22 +52,27 @@ export function learn(
   learner: Learner,
   features: readonly number[],
   score: number,
-  wayUsed: Trait | null,
-  forget: number = FORGET,
+  /** The way the player solved it and the one they passed over, or null if they walked past. */
+  ways: { used: Trait; refused: Trait } | null,
+  tuning: Tuning = TUNING,
 ): void {
   const { A, b } = learner
+  const { forget, ridge } = tuning
   const target = 2 * score - 1
   for (let i = 0; i < DIMENSIONS; i++) {
     for (let j = 0; j < DIMENSIONS; j++) {
       A[i][j] = A[i][j] * forget + features[i] * features[j]
     }
-    A[i][i] += (1 - forget) * RIDGE
+    A[i][i] += (1 - forget) * ridge
     b[i] = b[i] * forget + target * features[i]
   }
-  if (wayUsed) {
-    const t = TRAITS.indexOf(wayUsed)
-    A[t][t] += WAY_USED_WEIGHT
-    b[t] += WAY_USED_WEIGHT
+  if (ways) {
+    const used = TRAITS.indexOf(ways.used)
+    A[used][used] += tuning.wayUsed
+    b[used] += tuning.wayUsed
+    const refused = TRAITS.indexOf(ways.refused)
+    A[refused][refused] += tuning.wayRefused
+    b[refused] -= tuning.wayRefused
   }
 }
 

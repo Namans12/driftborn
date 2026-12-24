@@ -24,7 +24,13 @@ body { display: grid; place-items: center; font-family: ui-rounded, 'SF Pro Roun
 .box { background: var(--panel); border: 1px solid var(--line); border-radius: 0.5em; padding: 0.45em 0.8em; }
 .corner { position: absolute; top: 0.8em; }
 .corner.left { left: 0.8em; }
-.corner.right { right: 0.8em; text-align: right; }
+.corner.right { right: 0.8em; display: flex; flex-wrap: wrap; gap: 0 0.6em; align-items: center; justify-content: flex-end; max-width: 26%; }
+.corner small { display: block; color: var(--dim); }
+.loop { width: 3.4em; }
+.loop ellipse { fill: none; stroke: var(--line); stroke-width: 2; }
+.loop circle { fill: var(--line); }
+.loop .passed { fill: var(--dim); }
+.loop .here { fill: var(--accent); }
 .goal { color: var(--accent); }
 
 .scene { position: absolute; left: 50%; top: 0.8em; transform: translateX(-50%); text-align: center; width: max-content; max-width: 46%; }
@@ -45,7 +51,7 @@ kbd {
 .meter.warning i { background: #f2b64c; }
 .meter.flare i { background: #e4574a; }
 
-.beliefs { position: absolute; right: 0.8em; top: 4.6em; width: 18em; font-size: 0.85em; }
+.beliefs { position: absolute; right: 0.8em; top: 5.6em; width: 18em; font-size: 0.85em; }
 .beliefs .row { display: grid; grid-template-columns: 4.2em 1fr 2.4em; align-items: center; gap: 0.4em; }
 .beliefs .bar { position: relative; height: 0.6em; background: #000a; border-radius: 1em; }
 .beliefs .bar i { position: absolute; top: 0; bottom: 0; background: #8fb7e8; border-radius: 1em; }
@@ -66,4 +72,7 @@ kbd {
 .screen :is(button, a):hover { border-color: var(--dim); }
 .screen :is(button, a):focus-visible { outline: 3px solid #fff; outline-offset: 2px; }
 .screen button[aria-pressed='true'] { border-color: var(--accent); }
+.screen .name { font-size: 1.9em; }
+.glow { padding: 1.4em; background: radial-gradient(closest-side, rgba(255, 231, 163, 0.28), transparent); }
+.relic { display: block; width: 9em; height: 9em; image-rendering: pixelated; }
 .screen .go { background: var(--accent); border-color: var(--accent); color: #1d1a26; font-weight: 700; }

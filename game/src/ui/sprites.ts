@@ -1,11 +1,9 @@
 import type { Prop, Scene } from '../play/content.ts'
-import { HEIGHT, ROAD_Y, WIDTH } from '../play/clearing.ts'
-import { createRng, randomInt, uniform } from '../rl/rng.ts'
-import type { Character, Trait } from '../rl/traits.ts'
+import type { Character } from '../rl/traits.ts'
 
 /** All art is drawn here in code, one rectangle at a time. */
 type Draw = (r: Rect, mended?: boolean) => void
-type Rect = (color: string, x: number, y: number, w: number, h: number) => void
+export type Rect = (color: string, x: number, y: number, w: number, h: number) => void
 
 export interface Sprite {
   width: number
@@ -66,10 +64,10 @@ const place = (sprite: Sprite, dx: number, dy: number): Draw => (r) =>
   sprite.draw((c, x, y, w, h) => r(c, x + dx, y + dy, w, h))
 const prop = (draw: Draw): Sprite => ({ width: 56, height: 56, draw })
 
-const wood = '#8a6a3c'
-const darkWood = '#654a2a'
-const stone = '#9a9aa6'
-const darkStone = '#74747f'
+export const wood = '#8a6a3c'
+export const darkWood = '#654a2a'
+export const stone = '#9a9aa6'
+export const darkStone = '#74747f'
 
 export const PROPS: Record<Prop, Sprite> = {
   tower: prop((r, mended) => {
@@ -166,39 +164,6 @@ export const PROPS: Record<Prop, Sprite> = {
 export const FOUND: Sprite = {
   width: 10, height: 10,
   draw: (r) => { r('#0003', 1, 8, 8, 2); r('#f2b64c', 2, 2, 6, 6); r('#fff1c2', 3, 3, 2, 2); r('#c98a2b', 2, 7, 6, 1) },
-}
-
-interface Mood { grass: string; tuft: string; road: string; leaf: string; leafDark: string; bits: string[] }
-
-/** The land leans toward the style the RL believes in. */
-const MOODS: Record<Trait, Mood> = {
-  fight: { grass: '#8f9a52', tuft: '#7b8545', road: '#c0a071', leaf: '#c0703a', leafDark: '#96532b', bits: ['#9a9aa6', '#a5483c'] },
-  restore: { grass: '#78b066', tuft: '#659a55', road: '#d3b98a', leaf: '#4f9150', leafDark: '#3b7340', bits: ['#f4ecd8', '#f0a5b8', '#f6d767'] },
-  explore: { grass: '#5f9c8a', tuft: '#4f8776', road: '#b0a68f', leaf: '#3f7380', leafDark: '#2f5865', bits: ['#c98fd6', '#cfe6ee'] },
-  deal: { grass: '#b0a852', tuft: '#9a9244', road: '#dcc28c', leaf: '#8b9a3e', leafDark: '#6d7a30', bits: ['#f2b64c', '#d9534a'] },
-}
-
-export function drawGround(r: Rect, trait: Trait, seed: number): void {
-  const m = MOODS[trait]
-  const rng = createRng(seed)
-  r(m.grass, 0, 0, WIDTH, HEIGHT)
-  for (let i = 0; i < 260; i++) r(m.tuft, randomInt(rng, WIDTH), randomInt(rng, HEIGHT), 2 + randomInt(rng, 3), 1)
-  r(m.tuft, 0, ROAD_Y - 11, WIDTH, 2)
-  r(m.road, 0, ROAD_Y - 9, WIDTH, 26)
-  r(m.tuft, 0, ROAD_Y + 17, WIDTH, 2)
-  for (let i = 0; i < 40; i++) r('#0000001a', randomInt(rng, WIDTH), ROAD_Y - 7 + randomInt(rng, 22), 3, 1)
-  for (let i = 0; i < 46; i++) {
-    const x = randomInt(rng, WIDTH)
-    const y = uniform(rng) < 0.6 ? 45 + randomInt(rng, 115) : 205 + randomInt(rng, 55)
-    const c = m.bits[randomInt(rng, m.bits.length)]
-    r(c, x, y, 2, 2); r(m.tuft, x, y + 2, 1, 2)
-  }
-  const tree = (x: number, y: number) => {
-    r('#0003', x - 9, y + 13, 20, 4); r(darkWood, x - 2, y + 6, 5, 9)
-    r(m.leafDark, x - 11, y - 8, 23, 16); r(m.leaf, x - 9, y - 13, 19, 16); r(m.leaf, x - 11, y - 6, 8, 8)
-  }
-  for (let x = -4; x < WIDTH + 10; x += 21) tree(x + randomInt(rng, 9), 8 + randomInt(rng, 9))
-  for (let x = 6; x < WIDTH + 10; x += 21) tree(x + randomInt(rng, 9), HEIGHT + 2 + randomInt(rng, 5))
 }
 
 export function rectOn(ctx: CanvasRenderingContext2D): Rect {

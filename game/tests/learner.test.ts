@@ -1,9 +1,12 @@
 import { expect, test } from 'vitest'
 import fixture from './fixtures/learner.json'
-import { belief, createLearner, learn, sampleBelief, topTrait } from '../src/rl/learner.ts'
+import { belief, createLearner, learn, sampleBelief, topTrait, type Tuning } from '../src/rl/learner.ts'
 import { MENU, bestEncounter } from '../src/rl/menu.ts'
 import { createRng, normal, uniform } from '../src/rl/rng.ts'
 import type { Character } from '../src/rl/traits.ts'
+
+/** The settings experiments/make_learner_fixture.py uses. */
+const PYTHON: Tuning = { startStrength: 2, ridge: 1, noise: 0.5, forget: 0.85, wayUsed: 1, wayRefused: 0 }
 
 test('menu has 12 unique trait pairs with unit-length trait weights', () => {
   expect(MENU).toHaveLength(12)
@@ -20,11 +23,11 @@ test('menu features match the Python fixture', () => {
 })
 
 test.each(fixture.cases)('matches the Python learner step by step: $character', ({ character, steps }) => {
-  const learner = createLearner(character as Character)
+  const learner = createLearner(character as Character, PYTHON)
   for (const step of steps) {
-    learn(learner, MENU[step.arm].features, step.score, null)
+    learn(learner, MENU[step.arm].features, step.score, null, PYTHON)
     belief(learner).forEach((v, i) => expect(v).toBeCloseTo(step.belief[i], 9))
-    expect(bestEncounter(sampleBelief(learner, step.z), MENU)).toBe(MENU[step.pick])
+    expect(bestEncounter(sampleBelief(learner, step.z, PYTHON), MENU)).toBe(MENU[step.pick])
   }
 })
 
@@ -37,8 +40,8 @@ test('the way a player solves an encounter raises that trait', () => {
   const e = MENU.find((m) => m.main === 'fight' && m.second === 'deal')!
   const viaFight = createLearner('healer')
   const viaDeal = createLearner('healer')
-  learn(viaFight, e.features, 0.9, 'fight')
-  learn(viaDeal, e.features, 0.9, 'deal')
+  learn(viaFight, e.features, 0.9, { used: 'fight', refused: 'deal' })
+  learn(viaDeal, e.features, 0.9, { used: 'deal', refused: 'fight' })
   expect(belief(viaFight)[0]).toBeGreaterThan(belief(viaDeal)[0])
   expect(belief(viaDeal)[3]).toBeGreaterThan(belief(viaFight)[3])
 })
@@ -65,4 +68,14 @@ test('random numbers are repeatable and look right', () => {
     const u = uniform(a)
     expect(u >= 0 && u < 1).toBe(true)
   }
+})
+
+test('passing over a way lowers the belief in it, and hardly touches the one used', () => {
+  const [plain, chose] = [createLearner('knight'), createLearner('knight')]
+  const { features } = MENU.find((e) => e.id === 'fight-restore')!
+  learn(plain, features, 0.8, null)
+  learn(chose, features, 0.8, { used: 'fight', refused: 'restore' })
+  const [before, after] = [belief(plain), belief(chose)]
+  expect(after[1]).toBeLessThan(before[1] - 0.1)
+  expect(after[0]).toBeGreaterThanOrEqual(before[0])
 })

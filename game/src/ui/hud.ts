@@ -1,12 +1,12 @@
 import { HIDDEN_COUNT, canChoose, mood, warmth, type Clearing } from '../play/clearing.ts'
 import { SCENES, waysOf } from '../play/content.ts'
+import type { Relic } from '../play/relic.ts'
+import { LAPS, LAP_NAMES, PLACES, type Spot } from '../play/road.ts'
 import type { Mode } from '../rl/session.ts'
 import { CHARACTERS, TRAITS, type Character, type Trait } from '../rl/traits.ts'
+import { relicCanvas } from './relic.ts'
 
 /** All text and menus, as HTML over the canvas. */
-export const STYLE_NAME: Record<Trait, string> = {
-  fight: 'Knight', restore: 'Healer', explore: 'Scholar', deal: 'Trickster',
-}
 const CHARACTER_TEXT: Record<Character, { name: string; line: string }> = {
   knight: { name: 'Knight', line: 'Protects what is in danger' },
   healer: { name: 'Healer', line: 'Restores what is broken' },
@@ -17,14 +17,26 @@ const key = (k: string) => `<kbd>${k}</kbd>`
 
 export interface Hud {
   menu(canContinue: string | null, choose: (c: { character: Character; mode: Mode } | 'continue') => void): void
+  relic(relic: Relic, next: () => void): void
   ending(sessionId: string, again: () => void): void
   clearScreen(): void
-  status(title: string, place: string, goal: string | null): void
+  status(title: string, spot: Spot, goal: string | null): void
   clearing(c: Clearing): void
   liked(question: string | null): void
   /** With no values, shows only the note. With neither, hides the panel. */
   beliefs(values: readonly number[] | null, note: string | null): void
   warning(text: string | null): void
+}
+
+/** The loop seen from above, walked clockwise. Places already passed on this lap are filled in. */
+function loopMap(stop: number): string {
+  const dots = PLACES.map((_, i) => {
+    const angle = Math.PI + (i / PLACES.length) * 2 * Math.PI
+    const kind = i === stop ? 'here' : i < stop ? 'passed' : ''
+    return `<circle class="${kind}" cx="${(24 + 19 * Math.cos(angle)).toFixed(1)}" cy="${(15 + 10 * Math.sin(angle)).toFixed(1)}" r="${i === stop ? 4 : 2.4}"/>`
+  })
+  return `<svg class="loop" viewBox="0 0 48 30" role="img" aria-label="Place ${stop + 1} of ${PLACES.length} on the loop">
+    <ellipse cx="24" cy="15" rx="19" ry="10"/>${dots.join('')}</svg>`
 }
 
 export function createHud(root: HTMLElement): Hud {
@@ -51,7 +63,7 @@ export function createHud(root: HTMLElement): Hud {
   }
   let warningText: string | null = null
   let placeText = ''
-  const drawPlace = () => set(parts.place, placeText + (warningText ? `<br><span class="goal">${warningText}</span>` : ''))
+  const drawPlace = () => set(parts.place, placeText + (warningText ? `<span class="goal">${warningText}</span>` : ''))
 
   return {
     menu(canContinue, choose) {
@@ -89,8 +101,21 @@ export function createHud(root: HTMLElement): Hud {
       draw()
     },
 
-    ending(sessionId, again) {
+    relic(relic, next) {
       for (const el of [parts.scene, parts.prompt, parts.beliefs]) set(el, null)
+      set(parts.screen, `
+        <p>The road kept something for you</p>
+        <div class="glow" data-relic></div>
+        <h1 class="name">${relic.name}</h1>
+        <p>${relic.line}</p>
+        <div class="choices"><button class="go" data-next>Take it</button></div>`)
+      part('relic').append(relicCanvas(relic))
+      parts.screen.onclick = (e) => {
+        if ((e.target as Element).closest('button')) next()
+      }
+    },
+
+    ending(sessionId, again) {
       set(parts.screen, `
         <h1>Thanks for playing</h1>
         <p>More coming soon.</p>
@@ -106,9 +131,9 @@ export function createHud(root: HTMLElement): Hud {
       set(parts.screen, null)
     },
 
-    status(title, place, goal) {
+    status(title, spot, goal) {
       set(parts.status, `${title}${goal ? `<br><span class="goal">${goal}</span>` : ''}`)
-      placeText = place
+      placeText = `${loopMap(spot.stop)}<span>${spot.place.name}<small>${LAP_NAMES[spot.lap]}, lap ${spot.lap + 1} of ${LAPS}</small></span>`
       drawPlace()
     },
 

@@ -23,6 +23,9 @@ h3 { margin: 0 0 4px; font-size: 15px; }
 p { margin: 0 0 12px; max-width: 68ch; }
 .dim { color: var(--dim); }
 .card { background: var(--surface); border-radius: 10px; padding: 16px; margin: 12px 0; min-width: 0; }
+.keepsake { display: flex; gap: 16px; align-items: center; }
+.keepsake p { margin: 0; }
+.relic { flex: none; width: 80px; height: 80px; image-rendering: pixelated; }
 .pair { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 340px), 1fr)); gap: 12px; }
 .pair .card { margin: 0; }
 .verdict { font-size: 20px; line-height: 1.35; margin: 0 0 4px; }

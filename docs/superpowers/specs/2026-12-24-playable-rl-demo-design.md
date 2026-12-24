@@ -1,6 +1,7 @@
 # Playable RL demo: design
 
-Status: approved 2026-12-24. Built so far: RL, bots, one clearing and the results page. Items marked **(my call)** were not
+Status: approved 2026-12-24. Built: everything in scope. The RL settings were tuned after
+the first build (see Tuning). Items marked **(my call)** were not
 discussed separately and are open to change.
 
 ## Why
@@ -74,21 +75,52 @@ read as disliking fights.
 The bandit is the forgetting version of the Thompson sampling learner in `experiments/spike_core.py`, cut from 7 traits
 to 4.
 
-- **Start:** a belief set by the chosen character, held weakly (strength 2, against 4 in the notebook).
+- **Start:** a belief set by the chosen character, held very weakly (strength 0.4, against 4 in the notebook).
 - **Pick:** Thompson sampling over the 12 encounters. The same encounter never appears twice in a row.
 - **Learn:** after every encounter, from two things:
   1. An engagement score from 0 to 1: 0.5 for using either action, 0.3 for finishing, and up to 0.2 for time spent
      relative to what is normal for that encounter. Walking past scores 0. Time with the tab hidden is not counted.
-  2. Which of the two ways the player used, at full weight.
+  2. Which of the two ways the player passed over, which counts against that trait (weight 0.85).
 - **Forget:** older evidence is multiplied by 0.85 after each encounter.
 - **Offset:** a constant term is learned too, so someone who engages with everything is not mistaken for someone who
   prefers everything.
 
-The score weights are **(my call)**. The forgetting value and the way-used weight came from the check below.
+The score weights are **(my call)**. The other settings came from the tuning below.
+
+### Tuning
+
+`npm run tune` tries settings in rounds, keeping the best few and re-testing them on players nobody has met. The goal is
+the share of possible gain captured: 0% is as good as random picks, 100% is always offering what this player would enjoy
+most right then. Settings that got worse at spotting a style or a switch were marked down.
+
+| Setting | Before | After |
+|---|---|---|
+| Hold on the starting character | 2 | 0.4 |
+| Pull toward "no preference" | 1 | 1.7 |
+| Adventurousness of picks (noise) | 0.5 | 0.1 |
+| Forgetting | 0.85 | 0.85 |
+| Credit for the way used | 1 | 0 |
+| Mark against the way passed over | 0 | 0.85 |
+
+| On fresh simulated players | Before | After |
+|---|---|---|
+| Possible gain captured, average of 15 kinds of player | 44.5% | 61.0% |
+| Correct top trait by encounter 12 | 87% | 95% |
+| Switch noticed within 8 encounters | 64% | 72% |
+
+All 15 kinds improved. Things to know:
+
+- The first searches also won on average but did worse for players who choose a way out of habit, not liking. Such
+  players were then added to the tuning, and settings that hurt them were dropped. The final choice was made looking at
+  all 15 kinds, so none of them is a fully independent test. The players in the last table are new, but not new in kind.
+- Picks are less varied: about 5 different encounters in the RL's 12 picks, down from 6. Bots only get bored if told to,
+  so watch for this with real players.
+- The engagement score's weights were **not** tuned. Bots are scored with them, so that would only move the target. They
+  need real yes/no answers.
 
 ### Feasibility check
 
-Run before the fixed menu was added. I simulated 600 players per setting, over 24 encounters, where the player's real style did not match their character:
+Run before the fixed menu was added, with the original settings. I simulated 600 players per setting, over 24 encounters, where the player's real style did not match their character:
 
 | | Forgetting 0.85 (chosen) | No forgetting |
 |---|---|---|
@@ -114,9 +146,9 @@ like their character. Before that the split was two RL picks to one random.
 
 | Player | RL over random | RL over fixed menu |
 |---|---|---|
-| Plays like their character | about 6 | about 107 (the fixed menu is slightly better) |
-| Plays differently from it | about 15 | about 7 |
-| Switches halfway | about 13 | about 84 |
+| Plays like their character | about 5 | over 999 (the fixed menu is very slightly better) |
+| Plays differently from it | about 7 | about 4 |
+| Switches halfway | about 9 | about 39 |
 
 Real gaps are likely to be smaller, so real numbers will be higher. Until there are 15 Natural sessions, the results
 page says "too early to tell".
@@ -162,7 +194,8 @@ Bots go through the same hidden comparison as people, including the fixed menu.
 
 A small pixel-art object drawn from the session's most notable moment. Its seed combines the session's event history
 with a one-time random value, and it is compared with relics already saved in that browser. It has a name and one line
-saying what the player did. Uniqueness across all players needs a server and is out of scope.
+saying what the player did. The moment is, in order: the encounter that last changed the player's title, the only time
+they used one of the four actions, or their most engaged encounter **(my call)**. Uniqueness across all players needs a server and is out of scope.
 
 ## Build
 

@@ -11,7 +11,7 @@ test('only finished Natural sessions under current rules, with the panel closed,
   const s = botSession(1)
   const { rules: _, ...early } = s
   expect(leftOutBecause(s)).toBeNull()
-  expect(leftOutBecause(early)).toBeNull()
+  expect(leftOutBecause(early)).toMatch(/rules/i)
   expect(leftOutBecause({ ...s, panelSeen: true })).toMatch(/panel/i)
   expect(leftOutBecause({ ...s, rules: 0 })).toMatch(/rules/i)
   expect(leftOutBecause(botSession(1, { mode: 'switch' }))).toMatch(/switch/i)

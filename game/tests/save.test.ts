@@ -2,6 +2,7 @@ import { expect, test } from 'vitest'
 import {
   finishSession, importFile, isSaved, loadCurrent, loadFinished, saveCurrent, toFile, type SavedSession,
 } from '../src/play/save.ts'
+import { createRelic } from '../src/play/relic.ts'
 import { nextEncounter, startSession } from '../src/rl/session.ts'
 import { botSession } from './helpers.ts'
 
@@ -65,6 +66,14 @@ test('exported sessions import into another browser, once', () => {
   expect(loadFinished(store)).toEqual([botSession(1), botSession(2), botSession(3)])
 })
 
+test('a relic survives export and import', () => {
+  const store = fakeStore()
+  const s = botSession(1)
+  s.relic = createRelic(s.session, 7)
+  importFile(store, toFile([s]))
+  expect(loadFinished(store)).toEqual([s])
+})
+
 test('files that are not exports are refused', () => {
   for (const text of ['', 'hello', '[]', 'null', '{}', '{"app":"other","sessions":[]}', '{"app":"driftborn"}']) {
     expect(importFile(fakeStore(), text)).toBeNull()
@@ -86,6 +95,7 @@ test('damaged and unfinished sessions in a file are left out', () => {
     (s) => { s.session.learner.A = [] },
     (s) => { s.startedAt = 'whenever' },
     (s) => { delete s.panelSeen },
+    (s) => { s.relic = { name: '<img src=x>' } },
   ]
   const broken = edits.map((edit, i) => {
     const s = structuredClone(botSession(10 + i))
