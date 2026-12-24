@@ -21,5 +21,6 @@
   },
   "dependencies": {
     "phaser": "^4.3.0"
-  }
+  },
+  "license": "MIT"
 }

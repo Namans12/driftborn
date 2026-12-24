@@ -2,14 +2,48 @@
 
 A game world that adapts to who you are becoming.
 
-You start as an archetype such as Knight, Healer or Trickster, and the world shifts as your behaviour does. Notable
-moments earn one-of-a-kind collectibles that players can trade. This repo holds the design and the simulations used
-to test its riskiest idea: **is it worth having the game learn from each player?**
+You start as an archetype such as Knight or Healer, and the world shifts as your behaviour does. This repo holds a
+small playable demo, the research behind it, and the design for the full game, where notable moments would earn
+one-of-a-kind collectibles that players can trade.
 
-**Status:** early prototype. One clearing is playable in the browser, with the RL picking each encounter. The full map,
-relic and results page are not built yet, and it has only been tested with simulated players.
+The question it is trying to answer: **is it worth having the game learn from each player?**
 
-## What the simulations say
+![A knight beside a wounded wolf. The title reads "Knight, turning Healer", and a panel shows the game's belief in Restore overtaking Fight.](docs/screenshot.jpg)
+
+**Status:** early prototype. One clearing is playable, with the RL picking each encounter and a results page showing how
+it did. The full map, collectibles and trading are not built yet, and there are no results from real players so far.
+
+## Play it
+
+You need Node 22.18 or newer and a desktop browser.
+
+```bash
+cd game
+npm install
+npm run dev
+```
+
+Then open http://localhost:5188. A session is 24 short encounters, about 10 minutes. Walk with the arrow keys or WASD,
+press E or F to choose how to deal with something, and use Space to act. You can always walk past.
+
+Sessions stay in your browser. Nothing is sent anywhere.
+
+## How the demo learns
+
+- **The model:** a contextual bandit, which is a simple form of reinforcement learning. It keeps a belief about how much
+  you like fighting, restoring, exploring and dealing, and uses Thompson sampling to pick what you meet next.
+- **The reward:** how engaged you were with each encounter: whether you took part, finished it, and how long you spent.
+- **Forgetting:** old behaviour fades, so it can follow you when your style changes.
+- **The test:** in every four encounters, two are picked by the RL, one comes from a fixed menu for your character and
+  one is random. The game never says which. The results page compares them.
+
+With simulated players, it finds a style that does not match the chosen character by encounter 12 in 85% of sessions,
+and notices a change of style within 8 encounters in 67%. Its picks clearly beat random ones. They beat the fixed menu
+when players act differently from their character, and do slightly **worse** when players match it.
+
+## What the earlier simulations say
+
+These came before the demo, and use 6 archetypes and longer play.
 
 **It depends on whether players change over time.**
 
@@ -41,12 +75,13 @@ different player populations, so compare policies within a column, not across.*
 
 | Path | Contents |
 |---|---|
+| [game/](game) | The playable demo, its RL module, results page and bot players |
 | [persona_bandit_spike.ipynb](persona_bandit_spike.ipynb) | All 8 experiments, with outputs |
 | [GAME_DESIGN.md](GAME_DESIGN.md) | World, archetypes and persona design |
 | [docs/DECISIONS.md](docs/DECISIONS.md) | Collectibles, trading and what is still open |
 | [experiments/](experiments) | Larger standalone runs and their [results](experiments/results) |
-| [game/](game) | The playable demo in progress: one clearing, the RL module and its bot players |
 | [spike_figs_sigma1.0/](spike_figs_sigma1.0) | Charts: 1–5 are the notebook re-run with `IND_SIGMA = 1.0`, 6–7 cover clustering and drift |
+| [docs/superpowers/](docs/superpowers) | Design and build plans for the demo |
 | [docs/transcript/](docs/transcript) | The conversation this came from, with personal details removed |
 
 ## The experiments
@@ -60,7 +95,7 @@ different player populations, so compare policies within a column, not across.*
 7. What if players fall into clusters?
 8. What if clustered players also drift?
 
-## Run it
+## Run the research
 
 ```bash
 python3 -m venv .venv
@@ -77,16 +112,14 @@ python experiments/js_stability.py         # archetype similarity over 8 seeds, 
 python experiments/clustered_variation.py  # full clustering sweep, about 3 minutes on 6 cores
 ```
 
-The game needs Node 22.18 or newer:
+The demo's own checks:
 
 ```bash
 cd game
-npm install
-npm run dev     # then open http://localhost:5188
 npm test        # includes a step-by-step comparison with the Python learner
 npm run bots    # simulated players, about 2 seconds
 ```
 
 ## Licence
 
-No licence has been chosen yet, so all rights are reserved.
+[MIT](LICENSE)
