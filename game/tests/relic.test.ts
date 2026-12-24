@@ -29,8 +29,9 @@ test('a relic never looks like one already in this browser', () => {
 })
 
 test('2,000 relics are all valid, and almost never alike even without checking', () => {
+  const sessions = Array.from({ length: 40 }, (_, i) => botSession(i, { likes: TRAITS[i % 4] }).session)
   const relics = Array.from({ length: 2000 }, (_, i) =>
-    createRelic(botSession(i % 40, { likes: TRAITS[i % 4] }).session, i))
+    createRelic(sessions[i % 40], i))
   expect(relics.every(isRelic)).toBe(true)
   expect(new Set(relics.map((r) => r.art.join())).size).toBeGreaterThan(1960)
   for (const r of relics) expect(r.name + r.line).not.toMatch(/undefined|null/)

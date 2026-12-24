@@ -2,7 +2,7 @@ import {
   ENOUGH_FOR_RANGE, ENOUGH_SESSIONS, answers, averageFor, compare, leftOutBecause, median, noticedAfter, realTimes,
   type Comparison,
 } from '../play/analysis.ts'
-import { SCENES } from '../play/content.ts'
+import { sceneOf } from '../play/content.ts'
 import { importFile, loadFinished, toFile, type SavedSession } from '../play/save.ts'
 import { relicCanvas } from '../ui/relic.ts'
 import { SOURCE_NAME, TRAIT_NAME, describe, gainChart, sessionChart } from './charts.ts'
@@ -94,7 +94,7 @@ function overall(all: SavedSession[]): HTMLElement[] {
         el('h3', {}, 'Are the normal times right?'),
         el('p', { class: 'dim' }, 'If a real time is far from the assumed one, the score is unfair to that action.'),
         table(['Action', 'Finished', 'Real (median)', 'Assumed'], realTimes(all).map((t) => [
-          TRAIT_NAME[t.trait], String(t.count), t.median === null ? '–' : `${t.median.toFixed(1)}s`, `${t.assumed}s`,
+          TRAIT_NAME[t.trait], String(t.count), t.median === null ? '–' : `${t.median.toFixed(1)}s`, t.assumed === null ? '–' : `${t.assumed.toFixed(0)}s`,
         ]), [1, 2, 3]))),
   ]
 }
@@ -130,7 +130,7 @@ function oneSession(all: SavedSession[]): HTMLElement[] {
       el('details', {}, el('summary', {}, 'Show as a table'),
         table(['', 'Encounter', 'Picked by', 'What the player did', 'Liked', 'Engagement', ...Object.values(TRAIT_NAME)],
           s.session.records.map((r) => [
-            String(r.index + 1), SCENES[r.encounterId].title, SOURCE_NAME[r.source], describe(r),
+            String(r.index + 1), sceneOf(r.encounterId, r.telling).title, SOURCE_NAME[r.source], describe(r),
             r.outcome.liked === undefined ? '–' : r.outcome.liked ? 'Yes' : 'No', r.score.toFixed(2),
             ...r.belief.slice(0, 4).map((v) => signed(v)),
           ]), [0, 5, 6, 7, 8, 9]))),

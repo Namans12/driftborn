@@ -1,7 +1,7 @@
 # Playable RL demo: design
 
-Status: approved 2026-12-24. Built: everything in scope. The RL settings were tuned after
-the first build (see Tuning). Items marked **(my call)** were not
+Status: approved 2026-12-24. Built: everything in scope. The RL was replaced after
+the first build (see Choosing the RL). Items marked **(my call)** were not
 discussed separately and are open to change.
 
 ## Why
@@ -54,73 +54,103 @@ controls, and the offline-trained level generator.
 
 ## Encounters
 
-There are four traits, each with one simple action shared by every encounter:
+There are four traits. Each has one action, played in a few different ways so it does not feel the same every time:
 
-| Trait | Action |
+| Trait | Ways to play it |
 |---|---|
-| Fight | Attack until the threat is beaten |
-| Restore | Hold a key to heal or repair, without being interrupted |
-| Explore | Search the clearing for hidden things |
-| Deal | Pick from a short talk or trade menu |
+| Fight | A pack of three. One brute that winds up and charges. Five quick ones that fall in one hit |
+| Restore | Hold while the ring is calm. Tend three spots in turn. Strike in time with a moving marker |
+| Explore | Search by hot and cold. Follow a trail in order. Dig up mounds, where empty ones give a direction |
+| Deal | A real conversation, below |
 
 Every encounter can be solved in **two ways**, a main one and a second one. Four traits give 12 ordered pairs, so there
 are 12 encounters. Example: a wounded wolf is mainly Restore, but can be fought. Which way the player chooses is itself
 a strong signal.
+
+Each encounter has **three scenes**, 36 in all, with their own place, picture, words and mix of actions. A scene only
+comes back after its encounter's other two have been seen. The RL picks among the 12 encounters and does not know about
+scenes, so there is no more for it to learn from the same 24 encounters.
+
+**Talks.** A talk is three exchanges with someone who is worried, gruff or playful. Their first line gives it away. Each
+answer is kind, blunt or sly, in shuffled order, and one of those suits the person and one does not. Trust starts at 2
+of 5 and ends in good terms, fair terms or no deal. People may open by mentioning something the player finished a
+few encounters earlier. How well a talk goes changes the ending text and whether it counts as finished, not what the RL believes about
+kind or sly players.
 
 Losing a fight pushes the player back. There is no death. Losing still counts as engaging, so weak players are not
 read as disliking fights.
 
 ## The RL
 
-The bandit is the forgetting version of the Thompson sampling learner in `experiments/spike_core.py`, cut from 7 traits
-to 4.
+A contextual bandit in `game/src/rl/learner.ts`. It keeps up to 15 weighted guesses about who the player is. A guess
+holds how much they like each trait, how readily they stop, how much repeats put them off, their pace, how reliably they
+finish, and any way they use out of habit.
 
-- **Start:** a belief set by the chosen character, held very weakly (strength 0.4, against 4 in the notebook).
-- **Pick:** Thompson sampling over the 12 encounters. The same encounter never appears twice in a row.
-- **Learn:** after every encounter, from two things:
-  1. An engagement score from 0 to 1: 0.5 for using either action, 0.3 for finishing, and up to 0.2 for time spent
-     relative to what is normal for that encounter. Walking past scores 0. Time with the tab hidden is not counted.
-  2. Which of the two ways the player passed over, which counts against that trait (weight 0.85).
-- **Forget:** older evidence is multiplied by 0.85 after each encounter.
-- **Offset:** a constant term is learned too, so someone who engages with everything is not mistaken for someone who
-  prefers everything.
+- **Start:** guesses with one clear favourite each, or none, leaning slightly toward the chosen character.
+- **Learn:** after every encounter, whoever picked it, each guess is updated by what the player did: stopped or walked
+  past, which way they used, whether they finished, and time spent. Guesses that predicted it badly lose weight.
+- **Notice change:** at every step a few new guesses are added in case the player's taste has just changed.
+- **Pick:** the encounter with the highest expected engagement score, plus a small bonus for one it has not offered yet.
+  Ties are broken at random. The same encounter never appears twice in a row. It does not explore on its own, because
+  the fixed menu and random picks already do. If the RL ever picks everything, exploration has to come back.
+- **Engagement score:** 0 to 1. 0.5 for using either action, 0.3 for finishing, and up to 0.2 for time spent relative to
+  what is normal for that scene. Walking past scores 0. Time with the tab hidden is not counted.
 
-The score weights are **(my call)**. The other settings came from the tuning below.
+The score weights are **(my call)** and were never tuned: bots are graded with them, so that would only move the target.
+They need real yes/no answers.
 
-### Tuning
+The guesses are worked out from the session's records each time it is loaded, so they are never saved.
 
-`npm run tune` tries settings in rounds, keeping the best few and re-testing them on players nobody has met. The goal is
-the share of possible gain captured: 0% is as good as random picks, 100% is always offering what this player would enjoy
-most right then. Settings that got worse at spotting a style or a switch were marked down.
+### Choosing the RL
 
-| Setting | Before | After |
+Six designs were built separately, then a seventh from their best ideas. An eighth author wrote 19 more kinds of player
+that the designers could not see, and a ninth audited everything. The score combines the average share of possible gain
+captured with the five worst kinds of player, with penalties for slow titles and little variety.
+
+| Design | 18 known kinds | 19 unseen kinds |
 |---|---|---|
-| Hold on the starting character | 2 | 0.4 |
-| Pull toward "no preference" | 1 | 1.7 |
-| Adventurousness of picks (noise) | 0.5 | 0.1 |
-| Forgetting | 0.85 | 0.85 |
-| Credit for the way used | 1 | 0 |
-| Mark against the way passed over | 0 | 0.85 |
+| Several guesses, bonus for variety | 65.8 | **31.6** |
+| Models each choice, one guess per favourite | **66.5** | 31.5 |
+| Keeps stories of when taste changed | 66.2 | 31.2 |
+| Weighs 81 fixed kinds of taste | 65.6 | 29.9 |
+| Small neural network, trained on 390,000 simulated players | 64.4 | 29.9 |
+| One fading regression with boredom | 62.0 | 28.9 |
+| Combination of the others | 65.6 | 28.8 |
+| The RL before this | 44.4 | 22.9 |
+| The first version | 15.0 | −2.5 |
 
-| On fresh simulated players | Before | After |
-|---|---|---|
-| Possible gain captured, average of 15 kinds of player | 44.5% | 61.0% |
-| Correct top trait by encounter 12 | 87% | 95% |
-| Switch noticed within 8 encounters | 64% | 72% |
+The top three are tied. The first was chosen because it held up best when time was misleading. Then it was changed twice:
 
-All 15 kinds improved. Things to know:
+- **Time counts for less.** All of these treat lingering as liking, as the simulated players do. In the game, time mostly
+  depends on the scene. With time reversed, the design as delivered fell well below the old RL. It now starts out 60%
+  sure that time says nothing, up from 25%.
+- **Two small extras were removed.** Looking one pick ahead and a bonus for settling doubt made no difference.
 
-- The first searches also won on average but did worse for players who choose a way out of habit, not liking. Such
-  players were then added to the tuning, and settings that hurt them were dropped. The final choice was made looking at
-  all 15 kinds, so none of them is a fully independent test. The players in the last table are new, but not new in kind.
-- Picks are less varied: about 5 different encounters in the RL's 12 picks, down from 6. Bots only get bored if told to,
-  so watch for this with real players.
-- The engagement score's weights were **not** tuned. Bots are scored with them, so that would only move the target. They
-  need real yes/no answers.
+`npm run compare` runs the RL and the one before it. Share of possible gain captured, on average:
+
+| If time spent... | Known: before | Known: now | Unseen: before | Unseen: now |
+|---|---|---|---|---|
+| shows liking | 59.4% | 68.4% | 39.8% | 44.0% |
+| depends on the scene | 58.4% | 64.2% | 39.6% | 42.5% |
+| is always short | 58.7% | 63.3% | 39.4% | 41.5% |
+| shows *dislike* | 57.3% | 60.3% | 38.7% | 40.2% |
+
+What to know about this:
+
+- **The biggest gain is for people who tire of repeats.** "Wants novelty" went from 23% to 57%, and "true but tires" from
+  32% to 69%. The RL's 12 picks hold about 6 different encounters, up from 5.
+- **It costs something for players who act like their character:** 85% captured, down from 93%. For them the fixed menu is
+  still slightly better.
+- **On unseen players the average gain is small,** 1 to 4 points, and it did worse on 9 of the 19 kinds. Most of the gain
+  is that the worst-served players are served better.
+- **Nobody could handle** players who love particular encounters or pairings rather than traits. All designs only see
+  traits.
+- The unseen players also helped choose the time setting, so they are no longer a fully independent test.
+- Every player here is simulated. This picks the best of these designs on made-up people, not the best RL there is.
 
 ### Feasibility check
 
-Run before the fixed menu was added, with the original settings. I simulated 600 players per setting, over 24 encounters, where the player's real style did not match their character:
+Run at the start, with the first version of the RL and before the fixed menu was added. I simulated 600 players per setting, over 24 encounters, where the player's real style did not match their character:
 
 | | Forgetting 0.85 (chosen) | No forgetting |
 |---|---|---|
@@ -146,9 +176,9 @@ like their character. Before that the split was two RL picks to one random.
 
 | Player | RL over random | RL over fixed menu |
 |---|---|---|
-| Plays like their character | about 5 | over 999 (the fixed menu is very slightly better) |
+| Plays like their character | about 6 | about 193 (the fixed menu is slightly better) |
 | Plays differently from it | about 7 | about 4 |
-| Switches halfway | about 9 | about 39 |
+| Switches halfway | about 9 | about 23 |
 
 Real gaps are likely to be smaller, so real numbers will be higher. Until there are 15 Natural sessions, the results
 page says "too early to tell".
@@ -202,9 +232,9 @@ they used one of the four actions, or their most engaged encounter **(my call)**
 All **(my call)**:
 
 - TypeScript, Vite and Phaser, in a new `game/` folder. Runs locally in a desktop browser.
-- The RL is a separate module with no graphics code, used by both the game and the bots. It is tested against the
-  Python learner on identical inputs.
-- Encounters are data on top of the four shared actions, so adding one needs no new code.
+- The RL is a separate module with no graphics code, used by both the game and the bots. The RL it replaced
+  is kept in `game/bots/` to compare against, and is tested against the Python learner on identical inputs.
+- Scenes are data on top of ten shared ways to play, so adding one needs only words and a picture.
 - Sprites are simple pixel art made in code, so nothing needs licensing.
 - Sessions are saved in the browser. Nothing is sent anywhere, and no name is asked for.
 

@@ -1,4 +1,3 @@
-import { dot } from './linalg.ts'
 import { TRAITS, type Trait } from './traits.ts'
 
 export interface Encounter {
@@ -19,6 +18,9 @@ function makeEncounter(main: Trait, second: Trait): Encounter {
   return { id: `${main}-${second}`, main, second, features: [...features, OFFSET] }
 }
 
+/** Every encounter comes in this many different scenes. The RL only sees the encounter. */
+export const TELLINGS = 3
+
 /** One encounter for every ordered pair of traits. */
 export const MENU: readonly Encounter[] = TRAITS.flatMap((main) =>
   TRAITS.filter((second) => second !== main).map((second) => makeEncounter(main, second)),
@@ -28,13 +30,4 @@ export function encounterById(id: string): Encounter {
   const found = MENU.find((e) => e.id === id)
   if (!found) throw new Error(`Unknown encounter: ${id}`)
   return found
-}
-
-/** The candidate a player with these preferences should like most. Ties go to the first. */
-export function bestEncounter(preferences: readonly number[], candidates: readonly Encounter[]): Encounter {
-  let best = candidates[0]
-  for (const e of candidates) {
-    if (dot(e.features, preferences) > dot(best.features, preferences)) best = e
-  }
-  return best
 }

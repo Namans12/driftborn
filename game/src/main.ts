@@ -1,10 +1,9 @@
 import { createClearing, outcomeOf, step, type Clearing } from './play/clearing.ts'
-import { STYLE_NAME } from './play/content.ts'
+import { STYLE_NAME, rumourFrom } from './play/content.ts'
 import { createRelic } from './play/relic.ts'
 import { spotFor } from './play/road.ts'
 import { RULES, finishSession, loadCurrent, loadFinished, saveCurrent, type SavedSession } from './play/save.ts'
-import { belief } from './rl/learner.ts'
-import { SESSION_LENGTH, SWITCH_AFTER, leaning, nextEncounter, recordOutcome, startSession } from './rl/session.ts'
+import { SESSION_LENGTH, SWITCH_AFTER, currentBelief, leaning, nextEncounter, recordOutcome, startSession } from './rl/session.ts'
 import { CHARACTER_TRAIT, CHARACTERS } from './rl/traits.ts'
 import { createHud } from './ui/hud.ts'
 import { listenForKeys } from './ui/keys.ts'
@@ -56,7 +55,9 @@ function enterNext(): void {
   const index = session.records.length
   const seed = (session.seed + index * 7919) >>> 0
   const from = clearing
-  clearing = createClearing(next.encounter, seed, from?.player.y)
+  clearing = createClearing(next.encounter, seed, {
+    telling: next.telling, y: from?.player.y, rumour: rumourFrom(session.records),
+  })
   const land = leaning(session.character, session.records)
   const spot = spotFor(index)
   stage.enter(clearing, session.character, spot, land, (session.seed + spot.stop * 104729) >>> 0, !!from)
@@ -73,7 +74,7 @@ function enterNext(): void {
 function drawBeliefs(): void {
   const { session } = current!
   if (panelOpen) {
-    hud.beliefs(belief(session.learner), session.mode === 'natural' ? 'This session no longer counts in the comparison.' : null)
+    hud.beliefs(currentBelief(session), session.mode === 'natural' ? 'This session no longer counts in the comparison.' : null)
   } else {
     hud.beliefs(null, panelWarned ? 'Seeing what the game believes can change how you play, so this session would stop counting. Press B again to look.' : null)
   }

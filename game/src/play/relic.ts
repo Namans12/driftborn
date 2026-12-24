@@ -2,7 +2,7 @@ import { encounterById } from '../rl/menu.ts'
 import { createRng, randomInt, uniform, type Rng } from '../rl/rng.ts'
 import { leaning, type EncounterRecord, type Session } from '../rl/session.ts'
 import { CHARACTER_TRAIT, type Trait } from '../rl/traits.ts'
-import { SCENES, STYLE_NAME } from './content.ts'
+import { STYLE_NAME, deedOf, sceneOf } from './content.ts'
 import { LAP_NAMES, PLACES, spotFor } from './road.ts'
 
 /** Side of the square a relic is drawn on, in pixels. */
@@ -26,21 +26,6 @@ export interface Moment {
   record: EncounterRecord
 }
 
-/** What the player did, to follow "You". */
-const DEEDS: Record<string, Partial<Record<Trait, string>>> = {
-  'fight-restore': { fight: 'drove the raiders from the burning watchtower', restore: 'put out the watchtower fire' },
-  'fight-explore': { fight: 'scattered the bandits from their camp', explore: 'slipped out of the bandit camp with all they had stolen' },
-  'fight-deal': { fight: 'cleared the thugs off the toll bridge', deal: 'talked your way over the toll bridge' },
-  'restore-fight': { restore: 'tended the wounded wolf', fight: "broke the wounded wolf's pack" },
-  'restore-explore': { restore: 'made the poisoned well run clear', explore: 'found out who poisoned the well' },
-  'restore-deal': { restore: 'got the fallen mule back on its feet', deal: "bought the fallen mule's load at a fair price" },
-  'explore-fight': { explore: 'brushed three old names clean at the open crypt', fight: 'silenced what guarded the open crypt' },
-  'explore-restore': { explore: 'found every piece of the broken statue', restore: 'stood the broken statue up again' },
-  'explore-deal': { explore: 'dug up what the hermit had hidden', deal: "bought the hermit's map" },
-  'deal-fight': { deal: 'shook hands with the smuggler', fight: "chased off the smuggler's crew" },
-  'deal-restore': { deal: 'bought the dying field', restore: 'brought the dying field back to life' },
-  'deal-explore': { deal: 'out-traded the travelling merchant', explore: "found all of the merchant's lost goods" },
-}
 const DID: Record<Trait, string> = {
   fight: 'fought', restore: 'healed or mended anything', explore: 'went searching', deal: 'made a deal',
 }
@@ -78,9 +63,12 @@ const ADJECTIVES: Record<Moment['why'] | 'nothing', readonly string[]> = {
 function lineFor(moment: Moment | null, session: Session): string {
   if (!moment) return 'You walked three laps and stopped for nothing.'
   const { why, record } = moment
-  const title = SCENES[record.encounterId].title.replace(/^The/, 'the')
+  if (why === 'unfinished') {
+    const title = sceneOf(record.encounterId, record.telling).title.replace(/^The/, 'the')
+    return `You stopped for ${title}, but left before it was done.`
+  }
   const way = record.outcome.wayUsed!
-  const deed = DEEDS[record.encounterId][way]!
+  const deed = deedOf(record)
   const time = LAP_NAMES[spotFor(record.index).lap].toLowerCase()
   switch (why) {
     case 'turned':
@@ -89,7 +77,6 @@ function lineFor(moment: Moment | null, session: Session): string {
         : `You ${deed}, and the road began to call you a ${STYLE_NAME[way]}.`
     case 'only time': return `You ${deed}. It was the only time you ${DID[way]}.`
     case 'best': return `One ${time}, you ${deed}.`
-    case 'unfinished': return `You stopped for ${title}, but left before it was done.`
   }
 }
 

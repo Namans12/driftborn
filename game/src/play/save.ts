@@ -1,13 +1,13 @@
-import { MENU } from '../rl/menu.ts'
+import { MENU, TELLINGS } from '../rl/menu.ts'
 import { SESSION_LENGTH, type EncounterRecord, type Session } from '../rl/session.ts'
-import { CHARACTERS, DIMENSIONS, TRAITS } from '../rl/traits.ts'
+import { CHARACTERS, TRAITS } from '../rl/traits.ts'
 import { isRelic, type Relic } from './relic.ts'
 
 /**
  * Raise this when a change makes new sessions incomparable with old ones, such as new score
  * weights, normal times, encounter difficulty or RL settings. Older sessions then stop counting.
  */
-export const RULES = 2
+export const RULES = 3
 
 export interface SavedSession {
   id: string
@@ -28,8 +28,9 @@ const FINISHED = 'driftborn.finished'
 
 type Loose = Record<string, unknown> | null | undefined
 const oneOf = (list: readonly unknown[], v: unknown) => list.includes(v)
-const numbers = (v: unknown, length: number) =>
-  Array.isArray(v) && v.length === length && v.every((n) => Number.isFinite(n))
+/** One number per trait. Sessions from before rules 3 have one more. */
+const isBelief = (v: unknown) =>
+  Array.isArray(v) && (v.length === TRAITS.length || v.length === TRAITS.length + 1) && v.every((n) => Number.isFinite(n))
 
 function isRecord(v: unknown, index: number): v is EncounterRecord {
   const r = v as Loose
@@ -37,8 +38,9 @@ function isRecord(v: unknown, index: number): v is EncounterRecord {
   const encounter = MENU.find((e) => e.id === r?.encounterId)
   return !!r && !!o && !!encounter && r.index === index
     && oneOf(['rl', 'fixed', 'random'], r.source)
+    && (r.telling === undefined || (Number.isInteger(r.telling) && (r.telling as number) >= 0 && (r.telling as number) < TELLINGS))
     && typeof r.score === 'number' && r.score >= 0 && r.score <= 1
-    && numbers(r.belief, DIMENSIONS) && oneOf(TRAITS, r.top)
+    && isBelief(r.belief) && oneOf(TRAITS, r.top)
     && oneOf([null, encounter.main, encounter.second], o.wayUsed)
     && typeof o.finished === 'boolean'
     && Number.isFinite(o.activeSeconds) && Number.isFinite(o.typicalSeconds)
@@ -49,15 +51,12 @@ function isRecord(v: unknown, index: number): v is EncounterRecord {
 export function isSaved(v: unknown): v is SavedSession {
   const saved = v as Loose
   const s = saved?.session as Loose
-  const learner = s?.learner as Loose
   return !!saved && !!s && typeof saved.id === 'string' && saved.id !== ''
     && typeof saved.startedAt === 'string' && !Number.isNaN(Date.parse(saved.startedAt))
     && typeof saved.panelSeen === 'boolean'
     && (saved.relic === undefined || isRelic(saved.relic))
     && oneOf(CHARACTERS, s.character) && oneOf(['natural', 'switch'], s.mode)
     && Array.isArray(s.records) && s.records.length <= SESSION_LENGTH && s.records.every(isRecord)
-    && numbers(learner?.b, DIMENSIONS)
-    && Array.isArray(learner?.A) && learner.A.length === DIMENSIONS && learner.A.every((row) => numbers(row, DIMENSIONS))
 }
 
 function read(store: Store, key: string): unknown {

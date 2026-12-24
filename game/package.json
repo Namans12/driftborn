@@ -12,7 +12,7 @@
     "test": "vitest run",
     "typecheck": "tsc --noEmit",
     "bots": "node bots/run.ts",
-    "tune": "node bots/tune.ts"
+    "compare": "node bots/compare.ts"
   },
   "devDependencies": {
     "@types/node": "^26.6.12",

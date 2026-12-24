@@ -1,5 +1,5 @@
 import { averageFor, type Comparison } from '../play/analysis.ts'
-import { SCENES } from '../play/content.ts'
+import { sceneOf } from '../play/content.ts'
 import type { SavedSession } from '../play/save.ts'
 import { belief, createLearner } from '../rl/learner.ts'
 import { SESSION_LENGTH, SWITCH_AFTER, type EncounterRecord, type Source } from '../rl/session.ts'
@@ -112,7 +112,7 @@ export function sessionChart(saved: SavedSession): HTMLElement {
       cross.setAttribute('x2', String(x(at)))
       cross.setAttribute('visibility', 'visible')
       tip.replaceChildren(
-        el('b', {}, r ? `${at}. ${SCENES[r.encounterId].title}` : 'Before the first encounter'),
+        el('b', {}, r ? `${at}. ${sceneOf(r.encounterId, r.telling).title}` : 'Before the first encounter'),
         ...(r ? [
           el('div', {}, `Engagement ${r.score.toFixed(2)}, picked by ${SOURCE_NAME[r.source]}`),
           el('div', { class: 'dim' }, describe(r)),

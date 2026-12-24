@@ -48,6 +48,11 @@ kbd {
 }
 .meter { width: 14em; height: 0.7em; margin: 0.35em auto 0.1em; background: #000a; border-radius: 1em; overflow: hidden; }
 .meter i { display: block; height: 100%; background: #7fce7a; }
+.meter.track { position: relative; background: #3a3548; overflow: visible; }
+.meter.track i { position: absolute; border-radius: 1em; background: #f2d98a; }
+.meter.track b { position: absolute; top: -0.25em; width: 0.3em; height: 1.2em; margin-left: -0.15em; background: #fff; border-radius: 0.2em; }
+.talk { text-align: left; display: grid; gap: 0.25em; }
+.talk .says { font-weight: 700; margin-bottom: 0.15em; }
 .meter.warning i { background: #f2b64c; }
 .meter.flare i { background: #e4574a; }
 

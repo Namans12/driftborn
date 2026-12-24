@@ -1,7 +1,6 @@
 import { engagementGain, mean, meanWithRange, switchNoticedAfter, type Range } from '../rl/results.ts'
 import { SESSION_LENGTH, type Source } from '../rl/session.ts'
 import { CHARACTERS, CHARACTER_TRAIT, TRAITS, type Trait } from '../rl/traits.ts'
-import { TYPICAL_SECONDS } from './clearing.ts'
 import { RULES, type SavedSession } from './save.ts'
 
 /** Below this many sessions the page does not give a verdict. */
@@ -74,11 +73,11 @@ export function answers(sessions: readonly SavedSession[], engagedOnly: boolean)
   return { yes: group(true), no: group(false) }
 }
 
-/** How long finished actions really took, next to the normal time the score assumes. */
-export function realTimes(sessions: readonly SavedSession[]): { trait: Trait; count: number; median: number | null; assumed: number }[] {
+/** How long finished actions really took, next to the normal times the score assumed for them. */
+export function realTimes(sessions: readonly SavedSession[]): { trait: Trait; count: number; median: number | null; assumed: number | null }[] {
   const finished = sessions.flatMap((s) => s.session.records).map((r) => r.outcome).filter((o) => o.finished)
   return TRAITS.map((trait) => {
-    const seconds = finished.filter((o) => o.wayUsed === trait).map((o) => o.activeSeconds)
-    return { trait, count: seconds.length, median: median(seconds), assumed: TYPICAL_SECONDS[trait] }
+    const own = finished.filter((o) => o.wayUsed === trait)
+    return { trait, count: own.length, median: median(own.map((o) => o.activeSeconds)), assumed: median(own.map((o) => o.typicalSeconds)) }
   })
 }

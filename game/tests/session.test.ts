@@ -80,3 +80,22 @@ test('the fixed menu rotates through the character\'s own encounters, whatever t
     expect([...seen].sort()).toEqual(['restore-deal', 'restore-explore', 'restore-fight'])
   }
 })
+
+test('a scene only comes back once its encounter has shown all three', () => {
+  for (let seed = 0; seed < 200; seed++) {
+    const { records } = play(start(seed), 24)
+    const seen: Record<string, number[]> = {}
+    for (const r of records) (seen[r.encounterId] ??= []).push(r.telling!)
+    for (const tellings of Object.values(seen)) {
+      for (let i = 0; i + 3 <= tellings.length; i++) expect(new Set(tellings.slice(i, i + 3)).size).toBe(3)
+    }
+  }
+  const first = new Set(Array.from({ length: 60 }, (_, i) => play(start(i * 7), 1).records[0].telling))
+  expect(first.size).toBe(3)
+})
+
+test('saves hold no learner, and stay small', () => {
+  const s = play(start(8), 24)
+  expect(Object.keys(s).sort()).toEqual(['block', 'character', 'mode', 'pending', 'records', 'rng', 'seed'])
+  expect(JSON.stringify(s).length).toBeLessThan(12_000)
+})

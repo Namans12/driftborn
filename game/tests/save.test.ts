@@ -92,7 +92,7 @@ test('damaged and unfinished sessions in a file are left out', () => {
     (s) => { s.session.records[0].outcome.activeSeconds = 'soon' },
     (s) => { s.session.records[3].index = 0 },
     (s) => { s.session.character = 'wizard' },
-    (s) => { s.session.learner.A = [] },
+    (s) => { s.session.mode = 'hard' },
     (s) => { s.startedAt = 'whenever' },
     (s) => { delete s.panelSeen },
     (s) => { s.relic = { name: '<img src=x>' } },

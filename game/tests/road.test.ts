@@ -31,6 +31,6 @@ test('the road meets both edges at the same height everywhere, so places join up
 
 test('walking on keeps your height on the screen, within the walkable area', () => {
   expect(createClearing(MENU[0], 1).player.y).toBe(ROAD_Y)
-  expect(createClearing(MENU[0], 1, 120).player.y).toBe(120)
-  expect(createClearing(MENU[0], 1, 9999).player.y).toBeLessThan(270)
+  expect(createClearing(MENU[0], 1, { y: 120 }).player.y).toBe(120)
+  expect(createClearing(MENU[0], 1, { y: 9999 }).player.y).toBeLessThan(270)
 })

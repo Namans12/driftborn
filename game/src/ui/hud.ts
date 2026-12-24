@@ -1,7 +1,8 @@
-import { HIDDEN_COUNT, canChoose, mood, warmth, type Clearing } from '../play/clearing.ts'
-import { SCENES, waysOf } from '../play/content.ts'
+import { BAND, HEARTS, TIMING_HITS, bruteMood, canChoose, markerAt, mood, warmth, type Clearing } from '../play/clearing.ts'
+import { sceneOf, waysOf } from '../play/content.ts'
 import type { Relic } from '../play/relic.ts'
 import { LAPS, LAP_NAMES, PLACES, type Spot } from '../play/road.ts'
+import { MOST_TRUST, REACTION } from '../play/talk.ts'
 import type { Mode } from '../rl/session.ts'
 import { CHARACTERS, TRAITS, type Character, type Trait } from '../rl/traits.ts'
 import { relicCanvas } from './relic.ts'
@@ -138,7 +139,7 @@ export function createHud(root: HTMLElement): Hud {
     },
 
     clearing(c) {
-      const scene = SCENES[c.encounter.id]
+      const scene = sceneOf(c.encounter.id, c.telling)
       set(parts.scene, `<b>${scene.title}</b><span>${scene.intro}</span>`)
       set(parts.prompt, promptFor(c))
     },
@@ -169,31 +170,64 @@ export function createHud(root: HTMLElement): Hud {
 
 function promptFor(c: Clearing): string {
   const { activity: a, ended } = c
-  if (ended) {
-    const text = ended === 'finished' && a
-      ? SCENES[c.encounter.id].ways[a.trait]!.done
-      : a?.trait === 'fight' ? 'You are driven back to the road.' : 'No deal. You go your separate ways.'
-    return `${text}<div class="hint">Follow the road east →</div>`
-  }
+  if (ended) return `${endingFor(c)}<div class="hint">Follow the road east →</div>`
   if (!a) {
     if (!canChoose(c)) return '<span class="hint">Walk up to it, or follow the road east →</span>'
-    const [e, f] = waysOf(c.encounter)
+    const [e, f] = waysOf(c.encounter, c.telling)
     return `<div class="options"><span>${key('E')}${e.label}</span><span>${key('F')}${f.label}</span></div>`
   }
-  switch (a.trait) {
-    case 'fight':
-      return `${key('Space')}Strike when they are close, then step back &nbsp; ${'♥'.repeat(a.hearts)}${'♡'.repeat(3 - a.hearts)}`
-    case 'restore': {
+  switch (a.style) {
+    case 'pack': case 'brute': case 'swift': {
+      const advice = {
+        pack: 'Strike when they are close, then step back',
+        brute: bruteMood(a.clock) === 'walking' ? 'Strike it, then keep moving' : 'It is about to charge. Step aside!',
+        swift: 'They are fast, but one hit is enough',
+      }[a.style]
+      return `${key('Space')}${advice} &nbsp; ${'♥'.repeat(a.hearts)}${'♡'.repeat(HEARTS - a.hearts)}`
+    }
+    case 'rhythm': {
       const now = mood(a.clock)
       const text = now === 'calm' ? 'Hold while the ring is green' : now === 'warning' ? 'Get ready to let go' : 'Let go!'
       return `${key('Space')}${text}<div class="meter ${now}"><i style="width:${Math.round(a.progress * 100)}%"></i></div>`
     }
-    case 'explore':
-      return `Search the clearing on foot. Found ${a.hidden.filter((h) => h.found).length} of ${HIDDEN_COUNT}. You are ${warmth(c)}.`
-    case 'deal': {
-      const line = a.lastPush === 'won' ? 'All right. A little better, then.'
-        : a.lastPush === 'lost' ? 'Careful. My patience is thin.' : 'Here is my offer. It is a fair one.'
-      return `“${line}”<div class="options"><span>${key('1')}Take it</span><span>${key('2')}Push for more</span><span>${key('3')}Refuse</span></div>`
+    case 'rounds': {
+      const done = a.spots.filter((s) => s.progress === 1).length
+      return `${key('Space')}Stand in each circle and hold. ${done} of ${a.spots.length} done`
     }
+    case 'timing': {
+      const text = a.last === 'miss' ? 'Too soon or too late. Try again' : 'Press when the marker is in the light'
+      return `${key('Space')}${text} &nbsp; ${'●'.repeat(a.hits)}${'○'.repeat(TIMING_HITS - a.hits)}
+        <div class="meter track"><i style="left:${percent(a.band - BAND / 2)};width:${percent(BAND)}"></i><b style="left:${percent(markerAt(a.clock))}"></b></div>`
+    }
+    case 'scattered': return `Search on foot. Found ${foundOf(a.hidden)}. You are ${warmth(c)}.`
+    case 'trail': return `Follow the tracks. Found ${foundOf(a.hidden)}.`
+    case 'mounds': {
+      const checked = a.mounds.some((m) => m.checked)
+      return `${a.clue && checked ? `Something lies to the ${a.clue}.` : 'Walk over the mounds to dig.'} Found ${foundOf(a.hidden)}.`
+    }
+    case 'talk': return talkPrompt(c, a)
   }
+}
+
+const percent = (share: number) => `${(100 * share).toFixed(1)}%`
+const foundOf = (hidden: { found: boolean }[]) => `${hidden.filter((h) => h.found).length} of ${hidden.length}`
+
+function endingFor(c: Clearing): string {
+  const { activity: a, ended } = c
+  if (a?.style === 'talk') {
+    const { talk } = sceneOf(c.encounter.id, c.telling).ways.deal!
+    return a.terms ? talk[a.terms] : 'You leave the talk there.'
+  }
+  const way = waysOf(c.encounter, c.telling).find((w) => w.trait === a?.trait)
+  return ended === 'finished' && way && way.trait !== 'deal' ? way.done : 'You are driven back to the road.'
+}
+
+function talkPrompt(c: Clearing, a: Extract<NonNullable<Clearing['activity']>, { style: 'talk' }>): string {
+  const { talk } = sceneOf(c.encounter.id, c.telling).ways.deal!
+  const now = talk.exchanges[a.exchange]
+  const before = a.last ? `<div class="hint">${REACTION[talk.temper][a.last]}</div>`
+    : c.rumour ? `<div>“I heard you ${c.rumour}.”</div>` : ''
+  const answers = a.order.map((tone, i) => `<div>${key(String(i + 1))}${now[tone]}</div>`).join('')
+  return `<div class="talk">${before}<div class="says">“${now.says}”</div>${answers}
+    <div class="hint">Trust ${'●'.repeat(a.trust)}${'○'.repeat(MOST_TRUST - a.trust)}</div></div>`
 }

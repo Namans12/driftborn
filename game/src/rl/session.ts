@@ -1,8 +1,8 @@
-import { belief, createLearner, learn, sampleBelief, strongestTrait, type Learner, type Tuning } from './learner.ts'
-import { MENU, bestEncounter, encounterById, type Encounter } from './menu.ts'
-import { createRng, normal, randomInt, shuffle, type Rng } from './rng.ts'
-import { engagementScore, type Outcome } from './score.ts'
-import { CHARACTER_TRAIT, DIMENSIONS, type Character, type Trait } from './traits.ts'
+import { belief, chooseEncounter, createLearner, learn, type Learner } from './learner.ts'
+import { MENU, TELLINGS, encounterById, type Encounter } from './menu.ts'
+import { createRng, randomInt, shuffle, type Rng } from './rng.ts'
+import { engagementScore, timeShare, type Outcome } from './score.ts'
+import { CHARACTER_TRAIT, type Character, type Trait } from './traits.ts'
 
 export const SESSION_LENGTH = 24
 /** In a switch test, the player changes style after this many encounters. */
@@ -21,10 +21,12 @@ export const BLOCK: readonly Source[] = ['rl', 'rl', 'fixed', 'random']
 export interface EncounterRecord {
   index: number
   encounterId: string
+  /** Which of its scenes was shown. Missing in sessions from before there were several. */
+  telling?: number
   source: Source
   outcome: Outcome
   score: number
-  /** Belief after learning from this encounter. */
+  /** Belief after learning from this encounter: one number per trait. */
   belief: number[]
   top: Trait
 }
@@ -35,53 +37,60 @@ export interface Session {
   mode: Mode
   seed: number
   rng: Rng
-  learner: Learner
   /** Who picks each encounter in the current block. */
   block: Source[]
-  pending: { encounterId: string; source: Source } | null
+  pending: { encounterId: string; telling?: number; source: Source } | null
   records: EncounterRecord[]
-  /** Only set by bots, to try other settings. */
-  tuning?: Tuning
 }
 
-export function startSession({ character, mode, seed, tuning }: {
-  character: Character
-  mode: Mode
-  seed: number
-  tuning?: Tuning
-}): Session {
-  return {
-    character, mode, seed,
-    rng: createRng(seed),
-    learner: createLearner(character, tuning),
-    block: [],
-    pending: null,
-    records: [],
-    ...(tuning && { tuning }),
-  }
+export function startSession({ character, mode, seed }: Pick<Session, 'character' | 'mode' | 'seed'>): Session {
+  return { character, mode, seed, rng: createRng(seed), block: [], pending: null, records: [] }
 }
+
+/** What the RL knows follows from the records, so it is worked out from them and never saved. */
+const learners = new WeakMap<Session, { learner: Learner; learned: number }>()
+function learnerOf(session: Session): Learner {
+  let known = learners.get(session)
+  if (!known || known.learned > session.records.length) {
+    known = { learner: createLearner(session.character), learned: 0 }
+    learners.set(session, known)
+  }
+  for (; known.learned < session.records.length; known.learned++) {
+    const { encounterId, outcome, source } = session.records[known.learned]
+    learn(known.learner, encounterById(encounterId), { ...outcome, time: timeShare(outcome) }, source === 'rl')
+  }
+  return known.learner
+}
+
+/** What the RL believes right now: one number per trait. */
+export const currentBelief = (session: Session): number[] => belief(learnerOf(session))
 
 /** The encounter to show now, or null when the session is over. Stays the same until it is recorded. */
-export function nextEncounter(session: Session): { encounter: Encounter; source: Source } | null {
+export function nextEncounter(session: Session): { encounter: Encounter; telling: number; source: Source } | null {
   const index = session.records.length
   if (index >= SESSION_LENGTH) return null
   if (!session.pending) {
     const place = index % BLOCK.length
     if (place === 0) session.block = shuffle(session.rng, BLOCK)
     const source = session.block[place]
-    session.pending = { encounterId: pick(session, source).id, source }
+    const { id } = pick(session, source)
+    session.pending = { encounterId: id, telling: nextTelling(session, id), source }
   }
-  return { encounter: encounterById(session.pending.encounterId), source: session.pending.source }
+  const { encounterId, telling = 0, source } = session.pending
+  return { encounter: encounterById(encounterId), telling, source }
+}
+
+/** Goes through all of an encounter's scenes before repeating one. Sessions start on different ones. */
+function nextTelling({ seed, records }: Session, encounterId: string): number {
+  const first = Math.floor(seed / 7) + MENU.findIndex((e) => e.id === encounterId)
+  return (first + records.filter((r) => r.encounterId === encounterId).length) % TELLINGS
 }
 
 function pick(session: Session, source: Source): Encounter {
-  const { rng, character, learner, records } = session
+  const { rng, character, records } = session
   // Never the same encounter twice in a row.
   const candidates = MENU.filter((e) => e.id !== records.at(-1)?.encounterId)
-  if (source === 'rl') {
-    const z = Array.from({ length: DIMENSIONS }, () => normal(rng))
-    return bestEncounter(sampleBelief(learner, z, session.tuning), candidates)
-  }
+  if (source === 'rl') return chooseEncounter(learnerOf(session), candidates, rng)
   // The fixed menu rotates through everything built around the character's own trait.
   const pool = source === 'fixed' ? candidates.filter((e) => e.main === CHARACTER_TRAIT[character]) : candidates
   return pool[randomInt(rng, pool.length)]
@@ -95,24 +104,22 @@ export function leaning(character: Character, records: readonly EncounterRecord[
 
 export function recordOutcome(session: Session, outcome: Outcome): EncounterRecord {
   if (!session.pending) throw new Error('No encounter is waiting for an outcome')
-  const { encounterId, source } = session.pending
+  const { encounterId, telling, source } = session.pending
   const encounter = encounterById(encounterId)
   const { wayUsed } = outcome
   if (wayUsed && wayUsed !== encounter.main && wayUsed !== encounter.second) {
     throw new Error(`${encounterId} does not offer ${wayUsed}`)
   }
 
-  const score = engagementScore(outcome)
-  const ways = wayUsed && { used: wayUsed, refused: wayUsed === encounter.main ? encounter.second : encounter.main }
-  learn(session.learner, encounter.features, score, ways, session.tuning)
-  const now = belief(session.learner)
   const record: EncounterRecord = {
     index: session.records.length,
-    encounterId, source, outcome, score,
-    belief: now,
-    top: strongestTrait(now),
+    encounterId, telling, source, outcome,
+    score: engagementScore(outcome),
+    belief: [], top: encounter.main,
   }
   session.records.push(record)
+  record.belief = currentBelief(session)
+  record.top = learnerOf(session).favourite
   session.pending = null
   return record
 }

@@ -1,12 +1,19 @@
 import { expect, test } from 'vitest'
-import fixture from './fixtures/learner.json'
-import { belief, createLearner, learn, sampleBelief, topTrait, type Tuning } from '../src/rl/learner.ts'
-import { MENU, bestEncounter } from '../src/rl/menu.ts'
+import { belief, chooseEncounter, createLearner, learn, type Learner, type Seen } from '../src/rl/learner.ts'
+import { MENU, encounterById, type Encounter } from '../src/rl/menu.ts'
 import { createRng, normal, uniform } from '../src/rl/rng.ts'
-import type { Character } from '../src/rl/traits.ts'
+import { TRAITS, type Trait } from '../src/rl/traits.ts'
 
-/** The settings experiments/make_learner_fixture.py uses. */
-const PYTHON: Tuning = { startStrength: 2, ridge: 1, noise: 0.5, forget: 0.85, wayUsed: 1, wayRefused: 0 }
+const PASSED: Seen = { wayUsed: null, finished: false, time: 0 }
+const used = (wayUsed: Trait, time = 0.5): Seen => ({ wayUsed, finished: true, time })
+const likes = (l: Learner, t: Trait) => belief(l)[TRAITS.indexOf(t)]
+/** Shows the whole menu in turn to a player who only stops for what involves one trait, and uses that way. */
+function show(l: Learner, favourite: Trait, encounters: number, from = 0) {
+  for (let i = from; i < from + encounters; i++) {
+    const e = MENU[(i * 5) % 12]
+    learn(l, e, e.main === favourite || e.second === favourite ? used(favourite) : PASSED, false)
+  }
+}
 
 test('menu has 12 unique trait pairs with unit-length trait weights', () => {
   expect(MENU).toHaveLength(12)
@@ -18,40 +25,82 @@ test('menu has 12 unique trait pairs with unit-length trait weights', () => {
   }
 })
 
-test('menu features match the Python fixture', () => {
-  MENU.forEach((e, i) => e.features.forEach((v, j) => expect(v).toBeCloseTo(fixture.features[i][j], 12)))
-})
-
-test.each(fixture.cases)('matches the Python learner step by step: $character', ({ character, steps }) => {
-  const learner = createLearner(character as Character, PYTHON)
-  for (const step of steps) {
-    learn(learner, MENU[step.arm].features, step.score, null, PYTHON)
-    belief(learner).forEach((v, i) => expect(v).toBeCloseTo(step.belief[i], 9))
-    expect(bestEncounter(sampleBelief(learner, step.z, PYTHON), MENU)).toBe(MENU[step.pick])
+test('starts out believing in the chosen character', () => {
+  for (const [character, trait] of [['knight', 'fight'], ['healer', 'restore']] as const) {
+    const l = createLearner(character)
+    expect(l.favourite).toBe(trait)
+    expect(Math.max(...belief(l))).toBe(likes(l, trait))
+    expect(l.guesses.reduce((sum, g) => sum + g.weight, 0)).toBeCloseTo(1, 12)
   }
 })
 
-test('starts out believing in the chosen character', () => {
-  expect(topTrait(createLearner('knight'))).toBe('fight')
-  expect(topTrait(createLearner('healer'))).toBe('restore')
+test('the way a player solves an encounter raises that trait and lowers the other', () => {
+  const e = encounterById('fight-deal')
+  const [viaFight, viaDeal] = [createLearner('healer'), createLearner('healer')]
+  learn(viaFight, e, used('fight'), false)
+  learn(viaDeal, e, used('deal'), false)
+  expect(likes(viaFight, 'fight')).toBeGreaterThan(likes(viaDeal, 'fight') + 0.1)
+  expect(likes(viaDeal, 'deal')).toBeGreaterThan(likes(viaFight, 'deal') + 0.1)
 })
 
-test('the way a player solves an encounter raises that trait', () => {
-  const e = MENU.find((m) => m.main === 'fight' && m.second === 'deal')!
-  const viaFight = createLearner('healer')
-  const viaDeal = createLearner('healer')
-  learn(viaFight, e.features, 0.9, { used: 'fight', refused: 'deal' })
-  learn(viaDeal, e.features, 0.9, { used: 'deal', refused: 'fight' })
-  expect(belief(viaFight)[0]).toBeGreaterThan(belief(viaDeal)[0])
-  expect(belief(viaDeal)[3]).toBeGreaterThan(belief(viaFight)[3])
+test.each(TRAITS)('finds a player who likes %s, then follows them when they change', (first) => {
+  const then = TRAITS[(TRAITS.indexOf(first) + 1) % 4]
+  const l = createLearner(first === 'fight' ? 'healer' : 'knight')
+  show(l, first, 12)
+  expect(l.favourite).toBe(first)
+  const pick = chooseEncounter(l, MENU, createRng(1))
+  expect([pick.main, pick.second]).toContain(first)
+  show(l, then, 10, 12)
+  expect(l.favourite).toBe(then)
 })
 
-test('stays stable over 500 updates, even if every encounter is walked past', () => {
-  for (const score of [0, 1]) {
-    const learner = createLearner('knight')
-    for (let i = 0; i < 500; i++) learn(learner, MENU[i % 2].features, score, null)
-    const sample = sampleBelief(learner, [3, -3, 3, -3, 3])
-    for (const v of [...belief(learner), ...sample]) expect(Math.abs(v)).toBeLessThan(20)
+test('stops offering the same encounter to someone who walks past repeats', () => {
+  const offers = (tires: boolean) => {
+    const l = createLearner('knight')
+    const rng = createRng(3)
+    const met: Encounter[] = []
+    for (let i = 0; i < 24; i++) {
+      const e = chooseEncounter(l, MENU.filter((m) => m.id !== met.at(-1)?.id), rng)
+      const again = met.slice(-6).some((m) => m.id === e.id)
+      learn(l, e, tires && again ? PASSED : used(e.main), true)
+      met.push(e)
+    }
+    return new Set(met.map((e) => e.id)).size
+  }
+  expect(offers(true)).toBeGreaterThan(offers(false))
+  expect(offers(true)).toBeGreaterThanOrEqual(8)
+})
+
+test('time alone barely moves it, since it may only reflect the scene', () => {
+  const [quick, slow] = [createLearner('knight'), createLearner('knight')]
+  for (let i = 0; i < 12; i++) {
+    learn(quick, MENU[(i * 5) % 12], used(MENU[(i * 5) % 12].main, 0.1), false)
+    learn(slow, MENU[(i * 5) % 12], used(MENU[(i * 5) % 12].main, 0.9), false)
+  }
+  belief(quick).forEach((v, i) => expect(Math.abs(v - belief(slow)[i])).toBeLessThan(0.3))
+})
+
+test('equal choices are broken at random, so knights do not all start the same', () => {
+  const first = new Set(Array.from({ length: 50 }, (_, i) => chooseEncounter(createLearner('knight'), MENU, createRng(i)).id))
+  expect([...first].sort()).toEqual(['fight-deal', 'fight-explore', 'fight-restore'])
+})
+
+test('stays stable over 500 encounters, whatever the player does', () => {
+  const rng = createRng(9)
+  const players: ((e: Encounter, i: number) => Seen)[] = [
+    () => PASSED, (e) => used(e.main, 1), (e) => used(e.second, 0), (_e, i) => (i % 2 ? PASSED : used(MENU[i % 2].main)),
+    (e) => (uniform(rng) < 0.5 ? PASSED : { wayUsed: uniform(rng) < 0.5 ? e.main : e.second, finished: uniform(rng) < 0.5, time: uniform(rng) }),
+  ]
+  for (const act of players) {
+    const l = createLearner('knight')
+    for (let i = 0; i < 500; i++) {
+      const e = act === players[3] ? MENU[i % 2] : chooseEncounter(l, MENU, rng)
+      const seen = act(e, i)
+      learn(l, e, seen.wayUsed && seen.wayUsed !== e.main && seen.wayUsed !== e.second ? used(e.main) : seen, true)
+    }
+    for (const v of belief(l)) expect(Math.abs(v)).toBeLessThan(10)
+    expect(l.guesses.length).toBeLessThanOrEqual(15)
+    expect(l.guesses.every((g) => g.covariance.every((row, i) => row[i] > 0))).toBe(true)
   }
 })
 
@@ -68,14 +117,4 @@ test('random numbers are repeatable and look right', () => {
     const u = uniform(a)
     expect(u >= 0 && u < 1).toBe(true)
   }
-})
-
-test('passing over a way lowers the belief in it, and hardly touches the one used', () => {
-  const [plain, chose] = [createLearner('knight'), createLearner('knight')]
-  const { features } = MENU.find((e) => e.id === 'fight-restore')!
-  learn(plain, features, 0.8, null)
-  learn(chose, features, 0.8, { used: 'fight', refused: 'restore' })
-  const [before, after] = [belief(plain), belief(chose)]
-  expect(after[1]).toBeLessThan(before[1] - 0.1)
-  expect(after[0]).toBeGreaterThanOrEqual(before[0])
 })
