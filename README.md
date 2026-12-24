@@ -25,23 +25,27 @@ npm run dev
 ```
 
 Then open http://localhost:5188. A session is 24 short encounters, about 10 minutes. Walk with the arrow keys or WASD,
-press E or F to choose how to deal with something, and use Space to act. You can always walk past.
+press E or F to choose how to deal with something, use Space to act and 1 to 3 to answer in a talk. You can always walk
+past. There are 36 scenes, and a session shows about 20 of them.
 
 Sessions stay in your browser. Nothing is sent anywhere.
 
 ## How the demo learns
 
-- **The model:** a contextual bandit, which is a simple form of reinforcement learning. It keeps a belief about how much
-  you like fighting, restoring, exploring and dealing, and uses Thompson sampling to pick what you meet next.
+- **The model:** a contextual bandit, which is a simple form of reinforcement learning. It keeps several guesses about
+  who you are: what you like, how fast repeats bore you, and what you do out of habit. Guesses that predict you badly
+  fade. It then offers what should engage you most.
 - **The reward:** how engaged you were with each encounter: whether you took part, finished it, and how long you spent.
-- **Forgetting:** old behaviour fades, so it can follow you when your style changes.
+- **Noticing change:** it always allows for the chance that your taste has just changed, so it can follow you.
 - **The test:** in every four encounters, two are picked by the RL, one comes from a fixed menu for your character and
   one is random. The game never says which. The results page compares them.
 
-With simulated players, it finds a style that does not match the chosen character by encounter 12 in 94% of sessions,
-and notices a change of style within 8 encounters in 72%. Its picks clearly beat random ones. They beat the fixed menu
-when players act differently from their character, and do very slightly **worse** when players match it. The settings were
-tuned on simulated players too, so real people may well be harder. [How it was tuned](docs/superpowers/specs/2026-12-24-playable-rl-demo-design.md#tuning).
+With simulated players, it finds a style that does not match the chosen character by encounter 12 in 95% of sessions,
+and notices a change of style within 8 encounters in 81%. Its picks clearly beat random ones. They beat the fixed menu
+when players act differently from their character, and do slightly **worse** when players match it.
+
+It was the best of seven designs that competed on simulated players, 19 kinds of which the designers had never seen.
+Real people may well be harder. [How it was chosen, and what it costs](docs/superpowers/specs/2026-12-24-playable-rl-demo-design.md#choosing-the-rl).
 
 ## What the earlier simulations say
 
@@ -80,6 +84,8 @@ different player populations, so compare policies within a column, not across.*
 | [game/](game) | The playable demo, its RL module, results page and bot players |
 | [persona_bandit_spike.ipynb](persona_bandit_spike.ipynb) | All 8 experiments, with outputs |
 | [GAME_DESIGN.md](GAME_DESIGN.md) | World, archetypes and persona design |
+| [docs/HANDOFF.md](docs/HANDOFF.md) | Where things stand and what comes next |
+| [AGENTS.md](AGENTS.md) | How the code is laid out, and rules for working on it |
 | [docs/DECISIONS.md](docs/DECISIONS.md) | Collectibles, trading and what is still open |
 | [experiments/](experiments) | Larger standalone runs and their [results](experiments/results) |
 | [spike_figs_sigma1.0/](spike_figs_sigma1.0) | Charts: 1–5 are the notebook re-run with `IND_SIGMA = 1.0`, 6–7 cover clustering and drift |
@@ -118,9 +124,9 @@ The demo's own checks:
 
 ```bash
 cd game
-npm test        # includes a step-by-step comparison with the Python learner
-npm run bots    # simulated players, about 2 seconds
-npm run tune    # searches for better RL settings, about 20 seconds
+npm test         # every scene played to the end, and the RL
+npm run bots     # simulated players, about 20 seconds
+npm run compare  # this RL against the one before it, on 37 kinds of player, about 20 seconds
 ```
 
 ## Licence

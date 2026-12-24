@@ -37,5 +37,5 @@ design is in [GAME_DESIGN.md](../GAME_DESIGN.md). The discussion behind each cho
 
 - How many real players drift, and how fast?
 - How different are two players who pick the same archetype, and do they form clusters?
-- What gets built first?
+- What gets built after the demo? See [HANDOFF.md](HANDOFF.md).
 - How is telemetry consent handled (GDPR/CCPA)?
