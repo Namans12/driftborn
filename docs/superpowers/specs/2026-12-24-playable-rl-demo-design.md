@@ -1,6 +1,6 @@
 # Playable RL demo: design
 
-Status: approved 2026-12-24. RL and bots built; the playable game is next. Items marked **(my call)** were not
+Status: approved 2026-12-24. Built so far: RL, bots, one clearing and the results page. Items marked **(my call)** were not
 discussed separately and are open to change.
 
 ## Why
@@ -150,10 +150,12 @@ Bots go through the same hidden comparison as people, including the fixed menu.
 ## Results page
 
 - What the RL believed after each encounter
-- What it picked, and which picks were random
-- Engagement on RL picks against random picks, for this session and all saved sessions
+- What it picked, and which picks came from the fixed menu or were random
+- Engagement on RL picks against both, for this session and all saved sessions. The 95% range appears from 5 sessions
+  and a verdict from 15
 - When a switch was noticed
 - How well engagement matched the yes/no answers
+- Real times for each action, next to the normal times the score assumes
 - Buttons to export a session file and import others
 
 ## Relic

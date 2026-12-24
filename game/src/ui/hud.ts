@@ -17,7 +17,7 @@ const key = (k: string) => `<kbd>${k}</kbd>`
 
 export interface Hud {
   menu(canContinue: string | null, choose: (c: { character: Character; mode: Mode } | 'continue') => void): void
-  ending(again: () => void): void
+  ending(sessionId: string, again: () => void): void
   clearScreen(): void
   status(title: string, place: string, goal: string | null): void
   clearing(c: Clearing): void
@@ -73,6 +73,7 @@ export function createHud(root: HTMLElement): Hud {
           <div class="choices">
             <button class="go" data-go>Start</button>
             ${canContinue ? `<button data-continue>Continue<small>${canContinue}</small></button>` : ''}
+            <a href="results.html">Results</a>
           </div>
           <p>Arrows or WASD to walk. ${key('E')} ${key('F')} choose. ${key('Space')} act.</p>`)
         if (focus) parts.screen.querySelector<HTMLElement>(focus)?.focus()
@@ -88,12 +89,13 @@ export function createHud(root: HTMLElement): Hud {
       draw()
     },
 
-    ending(again) {
+    ending(sessionId, again) {
       for (const el of [parts.scene, parts.prompt, parts.beliefs]) set(el, null)
       set(parts.screen, `
         <h1>Thanks for playing</h1>
         <p>More coming soon.</p>
-        <div class="choices"><button class="go" data-again>Play again</button></div>`)
+        <div class="choices"><a class="go" href="results.html#${encodeURIComponent(sessionId)}">See how the RL did</a>
+          <button data-again>Play again</button></div>`)
       parts.screen.onclick = (e) => {
         if ((e.target as Element).closest('button')) again()
       }

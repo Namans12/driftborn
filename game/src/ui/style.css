@@ -18,7 +18,7 @@ body { display: grid; place-items: center; font-family: ui-rounded, 'SF Pro Roun
 }
 #stage, #stage canvas { position: absolute; inset: 0; width: 100% !important; height: 100% !important; image-rendering: pixelated; }
 #hud { position: absolute; inset: 0; pointer-events: none; font-size: clamp(11px, 1.75cqw, 24px); line-height: 1.35; }
-#hud button { pointer-events: auto; }
+#hud button, #hud a { pointer-events: auto; }
 #hud [hidden] { display: none; }
 
 .box { background: var(--panel); border: 1px solid var(--line); border-radius: 0.5em; padding: 0.45em 0.8em; }
@@ -34,7 +34,7 @@ body { display: grid; place-items: center; font-family: ui-rounded, 'SF Pro Roun
 .prompt { position: absolute; left: 50%; bottom: 0.9em; transform: translateX(-50%); text-align: center; width: max-content; max-width: 62%; }
 .prompt .options { display: flex; gap: 1.4em; justify-content: center; }
 .prompt .hint { color: var(--dim); }
-.liked { position: absolute; left: 0.8em; bottom: 0.9em; font-size: 0.85em; }
+.liked { position: absolute; z-index: 1; left: 0.8em; bottom: 0.9em; font-size: 0.85em; }
 
 kbd {
   display: inline-block; min-width: 1.6em; padding: 0 0.4em; margin-right: 0.3em; text-align: center;
@@ -57,13 +57,13 @@ kbd {
 .screen { position: absolute; inset: 0; display: grid; place-content: center; justify-items: center; gap: 0.7em; text-align: center; background: rgba(20, 18, 27, 0.82); }
 .screen h1 { margin: 0; font-size: 2.6em; letter-spacing: 0.02em; }
 .screen p { margin: 0; max-width: 34em; color: var(--dim); }
-.screen .choices { display: flex; gap: 0.8em; justify-content: center; }
-.screen button {
+.screen .choices { display: flex; gap: 0.8em; justify-content: center; align-items: center; }
+.screen button, .screen a {
   font: inherit; color: var(--ink); background: #2c2838; border: 2px solid var(--line); border-radius: 0.6em;
-  padding: 0.55em 1.1em; cursor: pointer; max-width: 15em;
+  padding: 0.55em 1.1em; cursor: pointer; max-width: 15em; text-decoration: none;
 }
 .screen button small { display: block; color: var(--dim); }
-.screen button:hover { border-color: var(--dim); }
-.screen button:focus-visible { outline: 3px solid #fff; outline-offset: 2px; }
+.screen :is(button, a):hover { border-color: var(--dim); }
+.screen :is(button, a):focus-visible { outline: 3px solid #fff; outline-offset: 2px; }
 .screen button[aria-pressed='true'] { border-color: var(--accent); }
-.screen button.go { background: var(--accent); border-color: var(--accent); color: #1d1a26; font-weight: 700; }
+.screen .go { background: var(--accent); border-color: var(--accent); color: #1d1a26; font-weight: 700; }

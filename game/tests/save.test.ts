@@ -1,6 +1,9 @@
 import { expect, test } from 'vitest'
-import { finishSession, loadCurrent, loadFinished, saveCurrent, type SavedSession } from '../src/play/save.ts'
+import {
+  finishSession, importFile, isSaved, loadCurrent, loadFinished, saveCurrent, toFile, type SavedSession,
+} from '../src/play/save.ts'
 import { nextEncounter, startSession } from '../src/rl/session.ts'
+import { botSession } from './helpers.ts'
 
 function fakeStore(full = false) {
   const data = new Map<string, string>()
@@ -51,4 +54,49 @@ test('a browser that refuses to save is reported, not thrown', () => {
   const store = fakeStore(true)
   expect(saveCurrent(store, saved())).toBe(false)
   expect(finishSession(store, saved())).toBe(false)
+})
+
+test('exported sessions import into another browser, once', () => {
+  const store = fakeStore()
+  finishSession(store, botSession(1))
+  const file = toFile([botSession(1), botSession(2), botSession(3)])
+  expect(importFile(store, file)).toEqual({ added: 2, known: 1, rejected: 0, saved: true })
+  expect(importFile(store, file)).toEqual({ added: 0, known: 3, rejected: 0, saved: true })
+  expect(loadFinished(store)).toEqual([botSession(1), botSession(2), botSession(3)])
+})
+
+test('files that are not exports are refused', () => {
+  for (const text of ['', 'hello', '[]', 'null', '{}', '{"app":"other","sessions":[]}', '{"app":"driftborn"}']) {
+    expect(importFile(fakeStore(), text)).toBeNull()
+  }
+})
+
+test('damaged and unfinished sessions in a file are left out', () => {
+  type Edit = (s: any) => void
+  const edits: Edit[] = [
+    (s) => { s.session.records.length = 5 },
+    (s) => { s.session.records[0].score = 7 },
+    (s) => { s.session.records[0].source = 'me' },
+    (s) => { s.session.records[0].encounterId = '<img src=x>' },
+    (s) => { s.session.records[0].top = '<b>' },
+    (s) => { s.session.records[0].belief = [1] },
+    (s) => { s.session.records[0].outcome.activeSeconds = 'soon' },
+    (s) => { s.session.records[3].index = 0 },
+    (s) => { s.session.character = 'wizard' },
+    (s) => { s.session.learner.A = [] },
+    (s) => { s.startedAt = 'whenever' },
+    (s) => { delete s.panelSeen },
+  ]
+  const broken = edits.map((edit, i) => {
+    const s = structuredClone(botSession(10 + i))
+    edit(s)
+    return s
+  })
+  const store = fakeStore()
+  expect(importFile(store, toFile([...broken, botSession(1)]))).toEqual({ added: 1, known: 0, rejected: edits.length, saved: true })
+  expect(loadFinished(store).every(isSaved)).toBe(true)
+})
+
+test('importing into full storage says so', () => {
+  expect(importFile(fakeStore(true), toFile([botSession(1)]))).toMatchObject({ saved: false })
 })

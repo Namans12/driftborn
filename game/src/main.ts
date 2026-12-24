@@ -1,5 +1,5 @@
 import { createClearing, outcomeOf, step, type Clearing } from './play/clearing.ts'
-import { finishSession, loadCurrent, saveCurrent, type SavedSession } from './play/save.ts'
+import { RULES, finishSession, loadCurrent, saveCurrent, type SavedSession } from './play/save.ts'
 import { belief } from './rl/learner.ts'
 import { SESSION_LENGTH, SWITCH_AFTER, nextEncounter, recordOutcome, startSession, type Session } from './rl/session.ts'
 import { CHARACTER_TRAIT, CHARACTERS, type Trait } from './rl/traits.ts'
@@ -27,6 +27,7 @@ function showMenu(): void {
       id: crypto.randomUUID(),
       startedAt: new Date().toISOString(),
       panelSeen: false,
+      rules: RULES,
       session: startSession({ ...choice, seed: crypto.getRandomValues(new Uint32Array(1))[0] }),
     }
     panelOpen = current!.session.mode === 'switch'
@@ -112,7 +113,7 @@ function answer(liked: boolean): void {
 function end(): void {
   clearing = null
   if (!finishSession(localStorage, current!)) hud.warning('This session could not be saved')
-  hud.ending(() => {
+  hud.ending(current!.id, () => {
     stopAsking()
     current = null
     showMenu()
