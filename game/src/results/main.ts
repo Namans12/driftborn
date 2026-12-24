@@ -164,7 +164,7 @@ function draw(): void {
 
   page.replaceChildren(
     el('header', {}, el('h1', {}, 'Driftborn results'),
-      el('div', { class: 'row' }, importButton, input, exportAll, el('a', { class: 'button', href: './' }, 'Back to the game'))),
+      el('div', { class: 'row' }, importButton, input, exportAll, el('a', { class: 'button', href: 'play.html' }, 'Back to the game'))),
     el('p', { class: 'dim', role: 'status' }, notice),
     ...(all.length
       ? [...overall(all), ...oneSession(all), ...everySession(all)]

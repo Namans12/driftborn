@@ -23,22 +23,28 @@ let asking = false
 
 const randomSeed = () => crypto.getRandomValues(new Uint32Array(1))[0]
 
+function begin(saved: SavedSession): void {
+  current = saved
+  panelOpen = saved.session.mode === 'switch'
+  panelWarned = false
+  hud.clearScreen()
+  enterNext()
+}
+
 function showMenu(): void {
   const saved = loadCurrent(localStorage)
+  // The welcome page links here to carry on without the menu.
+  const goOn = location.hash === '#continue'
+  if (goOn) history.replaceState(null, '', location.pathname)
+  if (goOn && saved) return begin(saved)
   const place = saved && `${STYLE_NAME[CHARACTER_TRAIT[saved.session.character]]}, encounter ${saved.session.records.length + 1} of ${SESSION_LENGTH}`
-  hud.menu(place, (choice) => {
-    current = choice === 'continue' ? saved : {
-      id: crypto.randomUUID(),
-      startedAt: new Date().toISOString(),
-      panelSeen: false,
-      rules: RULES,
-      session: startSession({ ...choice, seed: randomSeed() }),
-    }
-    panelOpen = current!.session.mode === 'switch'
-    panelWarned = false
-    hud.clearScreen()
-    enterNext()
-  })
+  hud.menu(place, (choice) => begin(choice === 'continue' ? saved! : {
+    id: crypto.randomUUID(),
+    startedAt: new Date().toISOString(),
+    panelSeen: false,
+    rules: RULES,
+    session: startSession({ ...choice, seed: randomSeed() }),
+  }))
 }
 
 function save(): void {

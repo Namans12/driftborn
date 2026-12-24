@@ -87,6 +87,7 @@ export function createHud(root: HTMLElement): Hud {
             <button class="go" data-go>Start</button>
             ${canContinue ? `<button data-continue>Continue<small>${canContinue}</small></button>` : ''}
             <a href="results.html">Results</a>
+            <a href="./">Welcome page</a>
           </div>
           <p>Arrows or WASD to walk. ${key('E')} ${key('F')} choose. ${key('Space')} act.</p>`)
         if (focus) parts.screen.querySelector<HTMLElement>(focus)?.focus()

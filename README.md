@@ -24,7 +24,7 @@ npm install
 npm run dev
 ```
 
-Then open http://localhost:5188. A session is 24 short encounters, about 10 minutes. Walk with the arrow keys or WASD,
+Then open http://localhost:5188 for the welcome page, and press **Start walking**. A session is 24 short encounters, about 10 minutes. Walk with the arrow keys or WASD,
 press E or F to choose how to deal with something, use Space to act and 1 to 3 to answer in a talk. You can always walk
 past. There are 36 scenes, and a session shows about 20 of them.
 

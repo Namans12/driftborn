@@ -12,6 +12,7 @@ testing**, not a release. It ends on a "thanks, more coming soon" screen.
 - **Research:** 8 simulation experiments in the notebook. Learning pays off mainly when players change over time.
 - **Demo, playable from start to finish:** Knight or Healer, 24 encounters over three laps, a unique relic, an ending,
   and a results page with export and import.
+- **Welcome page** at the root address, with the game at `play.html`. It offers to continue a half-finished walk.
 - **Variety:** 36 scenes, three ways to play each of fight, restore and explore, and 18 real conversations.
 - **RL:** the best of seven designs that competed on simulated players. See
   [Choosing the RL](superpowers/specs/2026-12-24-playable-rl-demo-design.md#choosing-the-rl) for results and costs.

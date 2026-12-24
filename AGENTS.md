@@ -10,7 +10,7 @@ Node 22.18 or newer. It runs the `.ts` bot scripts directly, with no build step.
 ```bash
 cd game
 npm install
-npm run dev        # game: http://localhost:5188, results: http://localhost:5188/results.html
+npm run dev        # http://localhost:5188 (welcome), /play.html (game), /results.html (results)
 ```
 
 | Check | What it covers | Time |
@@ -41,6 +41,7 @@ Everything is under `game/`. Rules never import graphics.
 | `src/play/{road,relic,analysis}.ts` | The loop road, relics, and numbers for the results page |
 | `src/ui/` | Phaser stage, HTML overlay, sprites drawn in code, keys |
 | `src/results/` | The results page |
+| `src/welcome/` | The welcome page. Uses the game's art but not Phaser, so it loads fast |
 | `bots/` | Simulated players, checks, and the previous RL kept as a baseline |
 
 **Words used in the code.** A *trait* is fight, restore, explore or deal. An *encounter* is a pair of traits, and is all
